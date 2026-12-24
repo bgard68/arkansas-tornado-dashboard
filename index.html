@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive map of Arkansas tornado paths from 1977 to 2026, by county and city.">
+  <title>Arkansas tornado paths, 1977-2026</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/controls.css">
+  <link rel="stylesheet" href="assets/css/map.css">
+  <link rel="stylesheet" href="assets/css/panels.css">
+  <link rel="stylesheet" href="assets/css/data.css">
+  <!-- Not deferred: applies the saved colors before the page is drawn. -->
+  <script src="assets/js/theme.js"></script>
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <script defer src="data/tornado-data.js"></script>
+  <!-- Logic: no page access, tested in Node. -->
+  <script defer src="assets/js/core.js"></script>
+  <script defer src="assets/js/validate.js"></script>
+  <script defer src="assets/js/geo.js"></script>
+  <script defer src="assets/js/places.js"></script>
+  <script defer src="assets/js/arkansas-share.js"></script>
+  <script defer src="assets/js/filtering.js"></script>
+  <script defer src="assets/js/scope-text.js"></script>
+  <script defer src="assets/js/aggregate.js"></script>
+  <script defer src="assets/js/sorting.js"></script>
+  <script defer src="assets/js/path-width.js"></script>
+  <script defer src="assets/js/last-night-text.js"></script>
+  <!-- Views: each gets its data and callbacks from app.js. -->
+  <script defer src="assets/js/dom.js"></script>
+  <script defer src="assets/js/panel-guard.js"></script>
+  <script defer src="assets/js/tabs.js"></script>
+  <script defer src="assets/js/rail-order.js"></script>
+  <script defer src="assets/js/tornado-view.js"></script>
+  <script defer src="assets/js/map-paths.js"></script>
+  <script defer src="assets/js/map-areas.js"></script>
+  <script defer src="assets/js/map-labels.js"></script>
+  <script defer src="assets/js/map-legend.js"></script>
+  <script defer src="assets/js/map.js"></script>
+  <script defer src="assets/js/empty-notice.js"></script>
+  <script defer src="assets/js/bar-chart.js"></script>
+  <script defer src="assets/js/charts.js"></script>
+  <script defer src="assets/js/sortable-table.js"></script>
+  <script defer src="assets/js/ranking.js"></script>
+  <script defer src="assets/js/tornado-list.js"></script>
+  <script defer src="assets/js/selected-panel.js"></script>
+  <script defer src="assets/js/stat-tiles.js"></script>
+  <script defer src="assets/js/place-search.js"></script>
+  <script defer src="assets/js/filters.js"></script>
+  <script defer src="assets/js/place-chip.js"></script>
+  <script defer src="assets/js/last-night-panel.js"></script>
+  <script defer src="assets/js/data-note.js"></script>
+  <script defer src="assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#filters">Skip to filters</a>
+  <header class="top-bar">
+    <h1><span class="wordmark">Arkansas tornado paths</span> <span class="years">1977-2026</span></h1>
+    <p id="freshness" class="freshness"></p>
+    <div id="theme-field" class="theme-field">
+      <label for="theme">Colors</label>
+      <select id="theme">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="auto">Auto</option>
+      </select>
+    </div>
+  </header>
+
+  <noscript><p class="page-message">This page needs JavaScript to draw the map.</p></noscript>
+  <section id="data-error" class="page-message" role="alert" hidden>
+    <h2>The tornado data could not be loaded</h2>
+    <p>The file data/tornado-data.js is missing or damaged, so nothing is shown rather than something wrong. Problems found:</p>
+    <ul id="data-error-list"></ul>
+  </section>
+
+  <main id="dashboard">
+    <section class="deck" aria-label="Filters">
+      <div id="filters" class="filters">
+        <div id="place-field" class="field place-field">
+          <label for="place-input">County or city</label>
+          <input id="place-input" type="text" role="combobox" aria-expanded="false" aria-controls="place-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search, such as Clark County">
+          <ul id="place-list" role="listbox" aria-label="Counties and cities" hidden></ul>
+        </div>
+        <div id="filter-fields" class="filter-fields">
+          <div class="field"><label for="from-year">From</label><select id="from-year"></select></div>
+          <div class="field"><label for="to-year">To</label><select id="to-year"></select></div>
+          <div class="field"><label for="min-rating">Rating</label><select id="min-rating"></select></div>
+          <div class="field"><label for="period">Month or season</label><select id="period"></select></div>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </div>
+      <div id="place-chip" class="place-chip" hidden></div>
+    </section>
+    <p id="announcement" class="visually-hidden" role="status"></p>
+
+    <section id="stats" class="stats" aria-label="Totals for the tornadoes shown" tabindex="-1"></section>
+
+    <div id="workspace" class="workspace">
+      <section id="map-panel" class="map-panel" aria-label="Map">
+        <div class="map-frame">
+          <div id="map" role="application" aria-label="Map of tornado paths. Arrow keys move the map, plus and minus zoom. The tornado list below has the same tornadoes as text."></div>
+          <div id="map-empty" class="map-empty" hidden></div>
+        </div>
+        <div id="legend" class="legend-bar"></div>
+      </section>
+
+      <div class="rail">
+        <div id="rail-error" hidden></div>
+        <section id="last-night" class="last-night" aria-label="Last night"></section>
+        <section id="side-panel" class="side-panel" aria-label="Places and selected tornado">
+          <div id="side-tabs" class="tabs" role="tablist" aria-label="Places and selected tornado">
+            <button type="button" role="tab" id="tab-counties" aria-controls="panel-counties">Counties</button>
+            <button type="button" role="tab" id="tab-cities" aria-controls="panel-cities">Cities</button>
+            <button type="button" role="tab" id="tab-selected" aria-controls="panel-selected">Selected tornado</button>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-counties" aria-labelledby="tab-counties">
+            <p class="note">Deaths and injuries count each whole tornado in Arkansas, so do not add rows together.</p>
+            <div id="county-ranking" class="ranking"></div>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-cities" aria-labelledby="tab-cities">
+            <p class="note">Estimated: 2024 city limits within half the tornado's width of the drawn path, in a county it hit. A few towns are added or left out because the official account says so. Deaths and injuries count each whole tornado in Arkansas, so do not add rows together.</p>
+            <div id="city-ranking" class="ranking"></div>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-selected" aria-labelledby="tab-selected" tabindex="0">
+            <div id="selected-tornado" class="selected-tornado"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="charts">
+      <section class="card" aria-labelledby="year-title">
+        <h2 id="year-title">Tornadoes per year</h2>
+        <div id="year-chart"></div>
+        <p class="note">Reporting improved over the decades and weak tornadoes were often missed before, so rising counts are not by themselves a climate trend.</p>
+      </section>
+      <section class="card" aria-labelledby="month-title">
+        <h2 id="month-title">Tornadoes by month</h2>
+        <div id="month-chart"></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="list-title">
+      <h2 id="list-title">Tornadoes shown</h2>
+      <p class="note">Choose a row to see its path on the map. Deaths and injuries are for Arkansas; rating, length and width are for the whole track. "Note" marks a record with a correction or doubt about its source.</p>
+      <div id="tornado-list"></div>
+    </section>
+
+    <section class="about" aria-labelledby="about-title">
+      <h2 id="about-title">About the data</h2>
+      <div id="sources"></div>
+      <ul class="limits">
+        <li><strong>2026 is preliminary.</strong> Ratings, paths and counts can still change. The source list above says what covers each part of the year.</li>
+        <li><strong>Ratings.</strong> Tornadoes before February 1, 2007 were rated on the F scale, later ones on the EF scale. Details show F for the older ones; filters, totals and the legend use EF for both. An unknown rating does not mean a weak tornado.</li>
+        <li><strong>Paths.</strong> Most older paths are straight lines between recorded points, and many tornadoes have only one recorded point. Counties come from official records. An NWS survey line adds a county when it runs at least 0.5 mile inside it, or at least 0.1 mile if the federal account names it; a note on the tornado says so.</li>
+        <li><strong>Cities are estimates.</strong> A city counts when its 2024 limits lie within half the tornado's recorded width of the drawn path and it is in a county the tornado hit, even for older tornadoes. A few towns are added or left out because the official account says so.</li>
+        <li><strong>State lines.</strong> Rating, length and width are for the whole track. Deaths and injuries use the Arkansas part where the source gives one.</li>
+        <li><strong>Warnings are not tornadoes.</strong> Warned areas are never counted or drawn as paths.</li>
+        <li><strong>Times</strong> are Central Standard Time all year.</li>
+      </ul>
+      <p><a href="https://github.com/bgard68/arkansas-tornado-dashboard/blob/main/docs/DATA.md" rel="noopener noreferrer">How the data was built, and its limits</a></p>
+      <p>Map drawn with <a href="https://leafletjs.com/" rel="noopener noreferrer">Leaflet</a>. This is not an official warning service. For warnings, follow the <a href="https://www.weather.gov/" rel="noopener noreferrer">National Weather Service</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

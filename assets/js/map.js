@@ -1,0 +1,121 @@
+// The Leaflet map itself: its options, the view, and which layers are updated when.
+// What is drawn lives in map-areas.js, map-paths.js and map-labels.js.
+(() => {
+  'use strict';
+  const L = globalThis.L;
+  const Core = globalThis.TornadoCore;
+  const UI = (globalThis.TornadoUI ??= {});
+
+  // Not animated: Leaflet ignores a move that starts while another is still animating.
+  const FIT = { padding: [12, 12], animate: false };
+
+  function createLeafletMap(container) {
+    const motion = !UI.prefersReducedMotion();
+    const map = L.map(container, {
+      attributionControl: false, // Leaflet is credited in "About the data"
+      zoomControl: false,
+      zoomSnap: 0.1, // fine steps, so the state fills the frame at any size
+      minZoom: 5,
+      maxZoom: 14,
+      scrollWheelZoom: false,
+      zoomAnimation: motion,
+      fadeAnimation: motion,
+      inertia: motion,
+    });
+    // Bottom right is outside Arkansas, so the buttons cover nothing.
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    // Wheel zoom only while the map has focus, so scrolling the page never gets stuck on it.
+    container.addEventListener('focusin', () => map.scrollWheelZoom.enable());
+    container.addEventListener('focusout', () => map.scrollWheelZoom.disable());
+    // Leaflet focuses the map on a mouse press; the focus ring is for keyboard use.
+    container.addEventListener('pointerdown', () => container.classList.add('pointer-used'), { capture: true });
+    for (const type of ['keydown', 'focusout']) {
+      container.addEventListener(type, () => container.classList.remove('pointer-used'));
+    }
+    return map;
+  }
+
+  function createMap({ container, index, tornadoes, warnings, onSelectPlace, onChooseTornado, onTierChange }) {
+    const map = createLeafletMap(container);
+    // One canvas for everything: separate canvases would block each other's mouse events.
+    const renderer = L.canvas({ padding: 0.3, tolerance: matchMedia('(pointer: coarse)').matches ? 12 : 5 });
+    let palette = UI.readPalette();
+    const getPalette = () => palette;
+
+    // Frames an area, and frames it again when the page is resized, until the reader moves the map.
+    let refit = null;
+    function frame(bounds, options = {}) {
+      map.fitBounds(bounds, { ...FIT, ...options });
+      refit = () => frame(bounds, options);
+    }
+    map.on('movestart', () => { refit = null; });
+    new ResizeObserver(() => {
+      map.invalidateSize();
+      refit?.();
+    }).observe(container);
+
+    map.setView([34.8, -92.4], 7); // canvas layers need a view before they are added
+    const areas = UI.createAreaLayers({ map, renderer, index, warnings, getPalette, onSelectPlace });
+    map.setMaxBounds(areas.stateBounds.pad(0.6));
+    frame(areas.stateBounds);
+    const paths = UI.createPathLayer({ map, renderer, tornadoes, getPalette, onChoose: onChooseTornado });
+    const labels = UI.createLabels({ map, index });
+
+    let tier = Core.zoomTier(map.getZoom());
+    onTierChange(tier);
+    map.on('zoomend', () => {
+      areas.showCitiesAt(map.getZoom());
+      areas.sendToBack();
+      const next = Core.zoomTier(map.getZoom());
+      if (next === tier) return;
+      tier = next;
+      paths.setTier(tier);
+      onTierChange(tier);
+    });
+
+    // What is on the map now, so an update only redraws and moves what changed.
+    const shown = { tornadoes: null, placeKey: '', warned: false };
+
+    function moveToPlace(place, radiusMiles) {
+      const key = place === null ? '' : `${place.id}:${radiusMiles}`;
+      if (key === shown.placeKey) return;
+      shown.placeKey = key;
+      areas.choose(place, radiusMiles);
+      labels.setChosen(place?.id ?? null);
+      const bounds = place === null ? areas.stateBounds : UI.boundsOfPlace(place, radiusMiles);
+      frame(bounds, { maxZoom: 13 });
+    }
+
+    function toggleWarned(on) {
+      if (on === shown.warned) return;
+      shown.warned = on;
+      areas.showWarned(on);
+      if (on && areas.warnedBounds.isValid()) frame(areas.warnedBounds);
+    }
+
+    return {
+      update({ tornadoes: list, place, radiusMiles, selected, showWarned }) {
+        if (list !== shown.tornadoes) {
+          shown.tornadoes = list;
+          paths.show(list);
+        }
+        moveToPlace(place, radiusMiles);
+        toggleWarned(showWarned);
+        paths.select(selected);
+        labels.setSelected(selected);
+        areas.sendToBack();
+      },
+      zoomToTornado(tornado) {
+        frame(L.latLngBounds(tornado.path), { padding: [50, 50], maxZoom: 11 });
+      },
+      showWholeState: () => frame(areas.stateBounds),
+      restyle() {
+        palette = UI.readPalette();
+        areas.restyle();
+        paths.restyle();
+      },
+    };
+  }
+
+  Object.assign(UI, { createMap });
+})();

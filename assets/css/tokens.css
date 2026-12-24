@@ -1,0 +1,139 @@
+/* Colors and base type. The canvas map reads these through readPalette() in theme.js. */
+:root {
+  color-scheme: dark;
+  --page: #0a0e17;
+  --surface: #101624;
+  --raised: #182238;
+  --edge: #26324d;
+  --control-border: #5f739f;
+  --ink: #dde6ff;
+  --ink-2: #9aabcf;
+  --accent: #4cc9f0;
+  --accent-soft: #0f2a3a;
+  --map-outside: #0a0e17;
+  --map-land: #141c2e;
+  --map-border: #33415f;
+  --map-city: #172036;
+  --map-city-border: #4a5a80;
+  --ef-unknown: #8b93a3;
+  --ef-0: #bc4500;
+  --ef-1: #d4581e;
+  --ef-2: #ea702c;
+  --ef-3: #ff9134;
+  --ef-4: #fec07b;
+  --ef-5: #ffe6bd;
+  --warned: #a97bf0;
+  --series: #5b8fd6;
+  --error: #ff8f9c;
+
+  --gutter: 16px;
+  --gap: 12px;
+  --card-padding: 16px;
+  --control-height: 36px;
+  --control-text: 14px;
+  --floating-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f2f5f9;
+  --surface: #ffffff;
+  --raised: #e9eef5;
+  --edge: #d5dce8;
+  --control-border: #7485a3;
+  --ink: #14203a;
+  --ink-2: #4c5b79;
+  --accent: #00658f;
+  --accent-soft: #e0f0f7;
+  --map-outside: #e6ecf4;
+  --map-land: #f7f9fc;
+  --map-border: #c3cddd;
+  --map-city: #f1f5fa;
+  --map-city-border: #9fadc4;
+  --ef-unknown: #6f7785;
+  --ef-0: #d07803;
+  --ef-1: #bf6001;
+  --ef-2: #aa4600;
+  --ef-3: #902a00;
+  --ef-4: #750d00;
+  --ef-5: #500001;
+  --warned: #6538c4;
+  --series: #2f6db5;
+  --error: #b3213a;
+}
+
+@media (pointer: coarse), (max-width: 599px) {
+  :root {
+    --control-height: 44px;
+  }
+}
+
+@media (max-width: 599px) {
+  :root {
+    --gutter: 12px;
+    --card-padding: 12px;
+    --control-text: 16px; /* iOS zooms into inputs with smaller text */
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+h2,
+h3 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 20px;
+}
+
+h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+a {
+  color: var(--accent);
+}
+
+.note {
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

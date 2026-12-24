@@ -1,0 +1,281 @@
+/* Totals, the last-night card and the selected tornado. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  grid-column: span 2;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.tile.hero {
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+.tile.text {
+  grid-column: span 3;
+}
+
+.tile dt,
+.tile .detail,
+.casualty dt {
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.tile .value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.tile.text .value {
+  font-size: 18px;
+}
+
+.tile.hero .value {
+  grid-row: 1 / 5;
+  align-self: center;
+  font-size: 40px;
+  font-weight: 650;
+  line-height: 44px;
+}
+
+/* The sentence beside the number already says "tornadoes", so its label is for screen readers. */
+.tile.hero dt {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.tile.hero {
+  grid-template-rows: 1fr auto auto 1fr;
+}
+
+.tile.hero .detail {
+  grid-row: 3;
+  grid-column: 2;
+}
+
+.tile.hero .value + .detail {
+  grid-row: 2;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.stats > .note {
+  margin-top: 6px;
+}
+
+.last-night {
+  display: grid;
+  gap: 6px;
+}
+
+.last-night .night-headline {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.warned-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+@media (pointer: coarse), (max-width: 599px) {
+  summary {
+    padding-block: 12px; /* a 44 px target */
+  }
+}
+
+.night-details {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.night-details h3 {
+  font-size: 12px;
+}
+
+.night-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.night-list li {
+  display: grid;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.night-list span {
+  color: var(--ink-2);
+}
+
+.night-list .rating {
+  color: var(--ink);
+}
+
+.tab-panel {
+  padding: 10px var(--card-padding);
+}
+
+.selected-tornado {
+  display: grid;
+  gap: 10px;
+}
+
+.selected-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.selected-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.casualties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.casualty .value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+}
+
+.facts dt {
+  color: var(--ink-2);
+}
+
+.record-warning {
+  padding: 6px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 5px;
+  background: var(--raised);
+}
+
+.record-notes ul {
+  padding-left: 18px;
+}
+
+.provenance {
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@media (min-width: 600px) {
+  .tiles {
+    grid-template-columns: minmax(230px, 2.4fr) repeat(5, minmax(0, 1fr));
+  }
+
+  .tile,
+  .tile.hero,
+  .tile.text {
+    grid-column: auto;
+  }
+
+  .tile {
+    min-height: 96px;
+  }
+
+  .tile.hero .value {
+    font-size: 48px;
+    line-height: 52px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .tile .value {
+    font-size: 26px;
+    line-height: 30px;
+  }
+}
+
+/* The rail has a fixed height here, so its tables scroll inside it. */
+@media (min-width: 1024px) {
+  .tab-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .ranking,
+  .ranking .data-table {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .ranking .table-scroll {
+    flex: 1;
+    min-height: 110px;
+  }
+
+  .night-details {
+    max-height: 120px;
+    overflow-y: auto;
+  }
+}
+
+/* On a short screen the whole panel scrolls, instead of a two-row table inside it. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .ranking,
+  .ranking .data-table,
+  .ranking .table-scroll {
+    flex: none;
+    overflow: visible;
+  }
+}

@@ -1,0 +1,77 @@
+name: Deploy site
+
+# Runs only when something the live site serves has changed. Documentation, tests,
+# tooling and workflows, this one included, deploy nothing; start it by hand to try a
+# change to it. Keep these paths in step with scripts/site/published-files.mjs;
+# tests/repo/site.test.mjs checks that they are.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - assets/**
+      - vendor/**
+      - data/tornado-data.js
+      - "!**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never stop one that has started.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Check and package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out every commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the secret and commit checks read the whole history
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install gitleaks
+        uses: ./.github/actions/install-gitleaks
+
+      - name: Install the locked dev tools
+        run: npm ci --ignore-scripts --no-fund
+
+      - name: Check secrets, commits, hygiene, lint and tests
+        run: npm run check
+
+      - name: Stage the site files
+        run: npm run build:site
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # create the deployment
+      id-token: write # prove to Pages that it comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

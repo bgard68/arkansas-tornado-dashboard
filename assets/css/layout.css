@@ -1,0 +1,216 @@
+/* Where the parts of the page sit. Phones first, then 600 and 1024 px and wider. */
+.top-bar,
+main {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 52px;
+  padding-block: 8px;
+}
+
+.top-bar h1 {
+  flex: 1;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.wordmark {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.years {
+  color: var(--ink-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.freshness {
+  order: 3;
+  width: 100%;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.freshness.stale {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.freshness.stale::before {
+  content: "i";
+  display: inline-block;
+  width: 16px;
+  margin-right: 6px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  padding-bottom: 24px;
+}
+
+.deck,
+.card,
+.last-night,
+.side-panel,
+.map-panel {
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.deck {
+  padding: 10px var(--card-padding);
+}
+
+.card,
+.last-night {
+  padding: var(--card-padding);
+}
+
+.card {
+  min-width: 0;
+}
+
+.card > .note {
+  margin: 4px 0 8px;
+}
+
+.workspace,
+.rail,
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.map-panel {
+  margin-inline: calc(-1 * var(--gutter));
+  border-inline: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.map-frame {
+  position: relative;
+  height: clamp(320px, 52dvh, 460px);
+}
+
+.stats:focus {
+  outline-offset: 4px;
+}
+
+.about {
+  display: grid;
+  gap: 8px;
+  max-width: 90ch;
+  padding: 12px 0;
+  color: var(--ink-2);
+}
+
+.about h2 {
+  color: var(--ink);
+}
+
+.about ul {
+  padding-left: 20px;
+}
+
+.page-message {
+  max-width: 720px;
+  margin: 24px auto;
+  padding: var(--card-padding);
+  border: 1px solid var(--error);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.page-message ul {
+  padding-left: 20px;
+}
+
+.panel-error {
+  padding: 12px;
+  color: var(--ink);
+}
+
+@media (min-width: 600px) {
+  .freshness {
+    order: 0;
+    width: auto;
+  }
+
+  .map-panel {
+    margin-inline: 0;
+    border-inline: 1px solid var(--edge);
+    border-radius: 6px;
+  }
+}
+
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-top: 88px; /* the filters stay on top while the page scrolls */
+  }
+
+  .deck {
+    position: sticky;
+    top: 0;
+    z-index: 1100; /* above Leaflet's controls, which use up to 1000 */
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 344px;
+    height: clamp(480px, calc(100dvh - 320px), 820px);
+  }
+
+  .map-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .map-frame {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .rail {
+    grid-template-rows: auto minmax(160px, 1fr);
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .charts {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+}

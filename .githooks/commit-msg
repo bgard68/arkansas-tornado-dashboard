@@ -1,0 +1,13 @@
+#!/bin/sh
+# Blocks a commit whose author, committer or message would publish a personal
+# email address, a path from this computer or a secret. CI repeats the check, but
+# by then the commit is already public.
+set -eu
+
+if ! command -v npm >/dev/null 2>&1; then
+  echo "commit-msg: npm was not found, so the commit was not checked and is blocked." >&2
+  echo "commit-msg: install it from https://nodejs.org/ and commit again." >&2
+  exit 1
+fi
+
+npm run --silent check:commits -- --message "$1"

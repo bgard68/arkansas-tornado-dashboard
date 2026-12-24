@@ -1,0 +1,35 @@
+{
+  "name": "arkansas-tornado-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive map of Arkansas tornado paths, 1977 to 2026, by county and city.",
+  "license": "MIT",
+  "author": "bgard68",
+  "homepage": "https://bgard68.github.io/arkansas-tornado-dashboard/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bgard68/arkansas-tornado-dashboard.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "build:site": "node scripts/stage-site.mjs",
+    "lint": "eslint .",
+    "pretest": "node scripts/require-tests.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "npm run check:secrets && npm run check:commits && npm run check:hygiene && npm run lint && npm test",
+    "check:commits": "node scripts/check-commits.mjs",
+    "check:hygiene": "node scripts/check-hygiene.mjs",
+    "check:secrets": "gitleaks git --redact --verbose --no-banner --ignore-gitleaks-allow --log-opts=\"--all --full-history --text --diff-merges=first-parent\"",
+    "check:secrets:staged": "gitleaks git --redact --verbose --no-banner --ignore-gitleaks-allow --pre-commit --staged"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  }
+}

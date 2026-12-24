@@ -1,0 +1,253 @@
+/* Tables and charts. */
+.table-scroll,
+.night-details,
+.tab-panel,
+#place-list {
+  scrollbar-color: var(--control-border) transparent;
+  scrollbar-width: thin;
+}
+
+.table-scroll {
+  overflow: auto;
+}
+
+.data-table tbody th {
+  white-space: nowrap;
+}
+
+table {
+  width: 100%;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  height: var(--control-height);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--surface);
+  font-weight: 400;
+  text-align: left;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.numeric,
+.chart-table td,
+.chart-table thead th:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chart-table thead th {
+  padding: 0 8px;
+}
+
+/* The first column stays in view while the others scroll sideways. */
+.data-table th:first-child {
+  position: sticky;
+  left: 0;
+}
+
+.data-table thead th:first-child {
+  z-index: 2;
+}
+
+.data-table tbody tr {
+  cursor: pointer;
+}
+
+.data-table tbody tr:hover > * {
+  background: var(--raised);
+}
+
+.data-table tbody tr.selected > * {
+  background: var(--accent-soft);
+}
+
+.data-table tbody tr.selected > th {
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+.data-table .empty {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.sort {
+  width: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: inherit;
+}
+
+[aria-sort="ascending"] .sort::after {
+  content: " \25B2";
+}
+
+[aria-sort="descending"] .sort::after {
+  content: " \25BC";
+}
+
+[aria-sort]:not([aria-sort="none"]) .sort {
+  color: var(--ink);
+}
+
+.row-action {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  text-align: left;
+}
+
+.row-action:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.data-table .tag {
+  margin-left: 6px;
+}
+
+.pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.page-status {
+  flex: 1;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+@media (pointer: coarse), (max-width: 599px) {
+  .sort,
+  .row-action {
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 599px) {
+  .row-action {
+    min-height: 44px;
+  }
+
+  #tornado-list td,
+  #tornado-list tbody th {
+    padding-inline: 6px;
+  }
+
+  #tornado-list .sort {
+    padding-inline: 6px;
+  }
+
+  #tornado-list .tag {
+    display: table;
+    margin: 0 0 4px;
+  }
+}
+
+.chart-frame {
+  position: relative;
+}
+
+.chart-stage {
+  min-height: 200px;
+}
+
+.chart-stage svg {
+  display: block;
+}
+
+.chart-stage text {
+  fill: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-stage .peak {
+  fill: var(--ink);
+}
+
+.axis line {
+  stroke: var(--edge);
+}
+
+.axis.baseline line {
+  stroke: var(--control-border);
+}
+
+.bar path {
+  fill: var(--series);
+}
+
+.bar.partial path {
+  fill-opacity: 0.3;
+  stroke: var(--series);
+  stroke-width: 1.5;
+}
+
+.bar .hit {
+  fill: transparent;
+}
+
+.bar:hover .hit,
+.bar:focus .hit {
+  fill: var(--raised);
+}
+
+.bar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.chart-table .table-scroll {
+  max-height: 300px;
+}
+
+/* The rail is narrow, so its tables are packed tighter to show every column. */
+.ranking th,
+.ranking td {
+  padding-inline: 4px;
+}
+
+.ranking thead th {
+  padding-inline: 0;
+}
+
+.ranking .sort {
+  padding-inline: 4px;
+}
+
+.ranking tbody th {
+  white-space: normal;
+}

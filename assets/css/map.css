@@ -1,0 +1,198 @@
+/* The map, its labels, tooltips and legend. Loaded after leaflet.css to override it. */
+#map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--map-outside);
+  font: inherit;
+}
+
+#map:focus-visible {
+  outline-offset: -2px;
+}
+
+#map.pointer-used {
+  outline: none;
+}
+
+.leaflet-container .leaflet-bar {
+  border: 1px solid var(--control-border);
+  border-radius: 5px;
+}
+
+.leaflet-container .leaflet-bar a {
+  width: 36px;
+  height: 36px;
+  border-bottom-color: var(--control-border);
+  background: var(--surface);
+  color: var(--ink);
+  line-height: 36px;
+}
+
+.leaflet-container .leaflet-bar a:hover,
+.leaflet-container .leaflet-bar a:focus {
+  background: var(--raised);
+}
+
+.leaflet-container .leaflet-bar a.leaflet-disabled {
+  color: var(--ink-2);
+}
+
+@media (pointer: coarse), (max-width: 599px) {
+  .leaflet-container .leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+}
+
+/* Labels are HTML over the canvas. They never take the mouse from the paths. */
+.map-labels {
+  z-index: 450;
+  pointer-events: none;
+}
+
+.map-label {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.map-label span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px var(--map-land);
+  white-space: nowrap;
+}
+
+.map-label.county span {
+  color: var(--ink-2);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.map-label.chosen span {
+  color: var(--accent);
+}
+
+.leaflet-tooltip.map-tip,
+.chart-tip {
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: var(--raised);
+  box-shadow: var(--floating-shadow);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.leaflet-tooltip.map-tip::before {
+  display: none; /* the arrow, which would need its own colors */
+}
+
+.tip,
+.chart-tip {
+  display: grid;
+  gap: 2px;
+}
+
+.tip span,
+.chart-tip span {
+  color: var(--ink-2);
+}
+
+.map-empty {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: var(--card-padding);
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 40px;
+  padding: 6px var(--card-padding);
+  border-top: 1px solid var(--edge);
+}
+
+.legend-title,
+.legend {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.legend-title {
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  list-style: none;
+}
+
+.legend li,
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.sample {
+  flex: none;
+  width: 20px;
+  border-radius: 5px;
+  background: var(--sample);
+}
+
+/* Hollow, like the path on the map: the location is unreliable. */
+.sample.uncertain {
+  height: 6px;
+  border: 1.5px solid var(--sample);
+  background: transparent;
+}
+
+.ef-unknown { --sample: var(--ef-unknown); }
+.ef-0 { --sample: var(--ef-0); }
+.ef-1 { --sample: var(--ef-1); }
+.ef-2 { --sample: var(--ef-2); }
+.ef-3 { --sample: var(--ef-3); }
+.ef-4 { --sample: var(--ef-4); }
+.ef-5 { --sample: var(--ef-5); }
+
+.dot-sample {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ef-1);
+}
+
+.warned-sample {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 12px;
+  border: 1.5px dashed var(--warned);
+}

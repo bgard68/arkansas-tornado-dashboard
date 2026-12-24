@@ -1,0 +1,21 @@
+#!/bin/sh
+# Turn on once per clone:  git config core.hooksPath .githooks
+#
+# Blocks a commit that would put something sensitive, or a wrongly formatted
+# file, into this public repository. A missing tool blocks the commit as well:
+# a check that did not run is not a check that passed.
+set -eu
+
+need() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "pre-commit: $1 was not found, so the commit was not checked and is blocked." >&2
+    echo "pre-commit: install it from $2 and commit again." >&2
+    exit 1
+  fi
+}
+
+need gitleaks https://github.com/gitleaks/gitleaks/releases
+need npm https://nodejs.org/
+
+npm run --silent check:hygiene
+npm run --silent check:secrets:staged

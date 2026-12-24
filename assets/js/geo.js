@@ -1,0 +1,76 @@
+// Geometry: distance and area on [lat, lon] points, and boxes on the screen.
+// Pure code, no DOM.
+(() => {
+  'use strict';
+  const Core = (globalThis.TornadoCore ??= {});
+
+  const EARTH_RADIUS_MI = 3958.7613;
+  const RADIANS = Math.PI / 180;
+
+  /** Flat x/y in miles around `origin`; the error is small at the 25 mile scale used here. */
+  function toLocalMiles([lat, lon], origin) {
+    return [
+      (lon - origin[1]) * RADIANS * EARTH_RADIUS_MI * Math.cos(origin[0] * RADIANS),
+      (lat - origin[0]) * RADIANS * EARTH_RADIUS_MI,
+    ];
+  }
+
+  /** Distance from the local origin (0, 0) to the segment a-b. */
+  function originToSegment([ax, ay], [bx, by]) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    const along = lengthSquared === 0 ? 0 : Math.min(1, Math.max(0, -(ax * dx + ay * dy) / lengthSquared));
+    return Math.hypot(ax + along * dx, ay + along * dy);
+  }
+
+  /** Shortest distance in miles from a point to a path of one or more points. */
+  function distanceToPathMiles(point, path) {
+    const local = path.map((vertex) => toLocalMiles(vertex, point));
+    if (local.length === 1) return Math.hypot(...local[0]);
+    let nearest = Infinity;
+    for (let i = 1; i < local.length; i += 1) {
+      nearest = Math.min(nearest, originToSegment(local[i - 1], local[i]));
+    }
+    return nearest;
+  }
+
+  function pointInRing([lat, lon], ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const [latA, lonA] = ring[i];
+      const [latB, lonB] = ring[j];
+      const crosses = (latA > lat) !== (latB > lat)
+        && lon < ((lonB - lonA) * (lat - latA)) / (latB - latA) + lonA;
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  }
+
+  /** `polygons` is a list of [outer ring, hole, ...]. */
+  const pointInPolygons = (point, polygons) => polygons.some(([outer, ...holes]) => (
+    pointInRing(point, outer) && !holes.some((hole) => pointInRing(point, hole))
+  ));
+
+  // Screen boxes are { left, right, top, bottom } in pixels.
+  const boxesOverlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const boxInside = (inner, outer) => inner.left >= outer.left && inner.right <= outer.right
+    && inner.top >= outer.top && inner.bottom <= outer.bottom;
+
+  /** Whether the segment a-b, on { x, y } points, touches the box: it is cut down side by side until nothing is left. */
+  function segmentMeetsBox(a, b, box) {
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    let [from, to] = [0, 1];
+    for (const [step, room] of [[-dx, a.x - box.left], [dx, box.right - a.x], [-dy, a.y - box.top], [dy, box.bottom - a.y]]) {
+      if (step === 0 && room < 0) return false;
+      if (step < 0) from = Math.max(from, room / step);
+      if (step > 0) to = Math.min(to, room / step);
+    }
+    return from <= to;
+  }
+
+  /** The same for a path of one or more points. */
+  const pathMeetsBox = (points, box) => points.some((point, i) => segmentMeetsBox(points[Math.max(0, i - 1)], point, box));
+
+  Object.assign(Core, { distanceToPathMiles, pointInPolygons, boxesOverlap, boxInside, pathMeetsBox });
+})();
