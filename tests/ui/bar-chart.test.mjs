@@ -6,7 +6,11 @@ import { elementsIn, fakeDocument } from './helpers/fake-dom.mjs';
 
 const pageKeys = [];
 globalThis.document = { ...fakeDocument, addEventListener: (type, listener) => { if (type === 'keydown') pageKeys.push(listener); } };
-globalThis.ResizeObserver = class { observe() {} };
+// Takes a callback as the browser's own does. Nothing is resized here, so it is never called.
+globalThis.ResizeObserver = class {
+  constructor(callback) { this.callback = callback; }
+  observe() {}
+};
 await import('../../assets/js/dom.js');
 await import('../../assets/js/bar-chart.js');
 
