@@ -212,7 +212,8 @@ summary {
   line-height: 16px;
 }
 
-@media (min-width: 600px) {
+/* All six in one row, once "EF1, preliminary" fits in its tile. */
+@media (min-width: 768px) {
   .tiles {
     grid-template-columns: minmax(230px, 2.4fr) repeat(5, minmax(0, 1fr));
   }

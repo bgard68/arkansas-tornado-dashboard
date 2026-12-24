@@ -4,8 +4,6 @@
   'use strict';
   const Core = (globalThis.TornadoCore ??= {});
 
-  // Forecast offices that cover Arkansas. An unlisted code is shown as it is.
-  const OFFICES = { LZK: 'Little Rock', TSA: 'Tulsa', SHV: 'Shreveport', MEG: 'Memphis', JAN: 'Jackson' };
   // NWS shorthand spelled out. An unlisted type is shown as it is, in sentence case.
   const REPORT_TYPES = {
     'TSTM WND DMG': 'Thunderstorm wind damage',
@@ -62,7 +60,7 @@
   const describeWarning = (warning, index) => ({
     counties: index.labels(warning.counties).join(', '),
     times: Core.formatRangeCst(warning.issued, warning.expires),
-    basis: `${sentenceCase(warning.basis)}, NWS ${OFFICES[warning.office] ?? warning.office}`,
+    basis: `${sentenceCase(warning.basis)}, ${Core.officeName(warning.office)}`,
   });
 
   const describeReport = (report) => ({

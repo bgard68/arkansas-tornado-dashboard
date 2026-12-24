@@ -7,7 +7,11 @@
   const byId = (id) => document.getElementById(id);
   const guard = (name, id, create) => UI.guardPanel(name, byId(id), () => create(byId(id)));
 
+  /** The Colors menu is in the page header, so it also has to work when the data does not. */
+  const startColors = (onChange) => guard('The color choice', 'theme-field', () => UI.initTheme(byId('theme'), onChange));
+
   function showDataError({ total, problems }) {
+    startColors(() => {}); // nothing is drawn on a canvas here, so nothing needs redrawing
     byId('dashboard').hidden = true;
     byId('data-error').hidden = false;
     byId('data-error-list').replaceChildren(...problems.map((text) => UI.el('li', {}, text)));
@@ -152,7 +156,7 @@
     guard('The place search', 'place-field', () => UI.initPlaceSearch({
       input: byId('place-input'), list: byId('place-list'), search: (text) => Core.searchPlaces(index, text), onSelectPlace: selectPlace,
     }));
-    guard('The color choice', 'theme-field', () => UI.initTheme(byId('theme'), () => withMap((map) => map.restyle())));
+    startColors(() => withMap((map) => map.restyle()));
     guard('The data time', 'freshness', (container) => UI.showFreshness(container, data, now));
     guard('The source list', 'sources', (container) => UI.showSources(container, data, index));
   }

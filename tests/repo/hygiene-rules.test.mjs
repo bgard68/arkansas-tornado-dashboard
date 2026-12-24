@@ -61,6 +61,31 @@ test("does not mistake a package version or a pinned action for an email address
   assert.deepEqual(rulesFor("a.yml", "uses: actions/checkout@v7.0.1\n# npm i leaflet@1.9.4\n"), []);
 });
 
+test("does not mistake the name of a sharp-screen image for an email address", () => {
+  for (const text of ["iconRetinaUrl: 'my-icon@2x.png',", "url(images/layers@2x.png)", "See my-icon@2x.png.", "a@2x.png b@2x.png"]) {
+    assert.deepEqual(rulesFor("a.js", `${text}\n`), [], text);
+  }
+});
+
+test("finds an email address that only resembles such an image name, or stands next to one", () => {
+  const hostile = [
+    join("someone", "@", "2x.com"),
+    join("someone", "@", "2x.png.example.com"),
+    join("someone", "@", "2x.png-example.com"),
+    join("someone", "@", "2x.pngs"),
+    join("someone", "@", "12x.png"),
+    join("someone", "@", "mail.2x.png"),
+    join("someone", "@", "2x.jpg"),
+    join("icon", "@", "2x.png", "@", "example.com"),
+    join("icon@2x.png someone", "@", "example.com"),
+    join("someone", "@", "example.com icon@2x.png"),
+    join("icon@2x.png,someone", "@", "example.com"),
+    join("someone", "%40", "2x.png.example.com"),
+    join("someone", "%40", "2x.png%2Eexample.com"),
+  ];
+  for (const text of hostile) assert.deepEqual(rulesFor("a.txt", `${text}\n`), ["email-address"], text);
+});
+
 test("finds paths from a local machine", () => {
   const paths = [
     join("C:", "\\Users\\", "someone\\x"),

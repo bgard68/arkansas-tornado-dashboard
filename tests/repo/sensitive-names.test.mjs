@@ -38,7 +38,7 @@ const NEEDED = [
   ".githooks/commit-msg", ".github/actions/install-gitleaks/action.yml", "docs/screenshot.png",
   "scripts/build-data.mjs", "scripts/serve.mjs", "scripts/hygiene/sensitive-content.mjs", "tests/repo/secret-scan.test.mjs",
   "tests/data/fixtures/sample.csv", "tests/repo/sensitive-names.test.mjs",
-  "vendor/leaflet/leaflet.js", "vendor/leaflet/LICENSE", "vendor/leaflet/images/layers.png",
+  "vendor/leaflet/leaflet-src.js", "vendor/leaflet/LICENSE", "vendor/leaflet/images/layers.png",
 ];
 
 /** The subset of paths that the project's .gitignore, and nothing else, ignores. */

@@ -1,7 +1,7 @@
 name: Arkansas tornado dashboard
 
-# Nothing is left out here. The bundled Leaflet and the generated data file also need
-# the setting for long lines in .github/workflows/codeql.yml, or CodeQL skips them.
+# Nothing is left out here, the bundled Leaflet included. The generated data file also
+# needs the setting for long lines in .github/workflows/codeql.yml, or CodeQL skips it.
 # A false positive is handled one alert at a time, with a reason, not by leaving
 # files or queries out. tests/repo/codeql.test.mjs checks both files.
 

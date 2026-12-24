@@ -139,6 +139,8 @@ Surveys can take days. A later refresh downloads all survey lines again, so a ne
 
 ## Refresh and recovery
 
+**Only the repository owner may update the published data.** The live site is view-only. Nobody else, automated tools included, may refresh, import or edit the data without the owner's approval.
+
 You need Node.js and a copy of the repository. Run the commands in its main folder.
 
 | Command | What it does |
@@ -150,6 +152,8 @@ You need Node.js and a copy of the repository. Run the commands in its main fold
 
 The build prints a report of every record that was joined, matched, excluded, rejected or in conflict, and saves it as `.cache/build-report.json`. Read it before you commit the data file.
 
+The tests check the reviewed corrections and the format of the data file. They do not compare the file with the sources: only a rebuild from the sources proves that it is current.
+
 ### What stops a refresh
 
 If anything below happens, the build ends with an error and leaves the existing data file as it was. No option skips a check.
@@ -157,10 +161,19 @@ If anything below happens, the build ends with an error and leaves the existing 
 - **A download fails** after eight attempts, or the answer is not the expected data.
 - **A source looks cut short.** The minimums are 70,000 SPC rows, 10,000 NCEI rows for the current year, 700 survey lines, 1,000 storm reports, 490 cities and towns (95% with a population) and 1,600 tornadoes. There must be exactly 75 counties.
 - **Tornadoes disappear.** Each calendar year is compared with itself. The new data may lose at most five SPC tornadoes, and no current-year tornado or surveyed path. When SPC takes over the finished year, that year may have up to five fewer tornadoes and five fewer surveyed paths. A year that has left the 50-year window is not compared.
+- **Paths lose detail.** At most five paths, counted the same way, may lose their survey line or their county-line points and become straight lines. The limits on surveyed paths above still apply.
 - **A row that may be an Arkansas tornado cannot be read,** or has an impossible value.
 - **The sources contradict themselves:** SPC's two files list different Arkansas tornadoes, or NCEI's county rows can be joined in more than one way.
 - **A reviewed value has changed.** Every correction names the value it was based on. If the source changes it, or the record is gone, a person must review that correction again.
 - **The page would reject the file.** The build runs the page's own checks.
+
+**Accepting a genuine removal.** Sometimes a source really does withdraw a tornado or a survey. The error then names each limit that was passed, such as `currentYear` or `surveyed`, with the number lost:
+
+1. Read the build report for the cause. It lists rows that could not be used, and survey lines that no longer fit a tornado. It does not name a tornado that is simply gone; step 4 does. If many records are affected, suspect a fault in the source: stop here and keep the existing file.
+2. **Stop and get the repository owner's approval for this removal.** Without it, keep the existing file. With it, in `scripts/lib/config.mjs`, raise only the named limits in `SANITY.maxLost`, and only to the number lost. Do not commit this.
+3. Run `npm run build:data`, without `--refresh` so that it uses the same downloads, and with the same `--night` if you gave one.
+4. Run `git diff data/tornado-data.js`. Each record has its own line, so the diff shows exactly which tornadoes were removed or changed. Confirm each loss in the report and at the source. If you cannot, run `git restore data/tornado-data.js scripts/lib/config.mjs` and stop.
+5. Restore the limits with `git restore scripts/lib/config.mjs` and run `npm run check`. Show the owner exactly which records were removed or changed, and commit only the data file, only after they approve.
 
 ### Undo a refresh
 

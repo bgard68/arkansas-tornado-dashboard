@@ -29,8 +29,8 @@ There is nothing to install or build. Use whichever suits you:
 | Source | Used for |
 |---|---|
 | [NWS Storm Prediction Center](https://www.spc.noaa.gov/wcm/) | Tornadoes through 2025 |
-| [NCEI Storm Events Database](https://www.ncei.noaa.gov/stormevents/) | Tornadoes from January to August 2026. Some offices have not filed August yet |
-| [NWS Damage Assessment Toolkit](https://apps.dat.noaa.gov/stormdamage/damageviewer/) | Surveyed 2026 paths, and tornadoes after August 2026 |
+| [NCEI Storm Events Database](https://www.ncei.noaa.gov/stormevents/) | Tornadoes from January to August 2026, though some offices have not filed August yet. Also refines the records for 1977 to 2025 |
+| [NWS Damage Assessment Toolkit](https://apps.dat.noaa.gov/stormdamage/damageviewer/) | Surveyed paths, mostly from 2016 on, and tornadoes after August 2026 |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | Archived NWS warnings and storm reports for the last night |
 | [U.S. Census Bureau](https://www.census.gov/) | County and city boundaries, city populations |
 
@@ -76,7 +76,7 @@ You need Node.js 22.13 or later and [gitleaks](https://github.com/gitleaks/gitle
 | `npm run build:data -- --refresh` | Downloads the sources again and rebuilds the data file |
 | `npm start` | Serves the page at `http://127.0.0.1:8080/`, for this computer only. Use `npm start -- --port 9000` for another port |
 
-**Refresh the data**
+**Refresh the data.** Only the repository owner may update the published data.
 
 1. Run `npm run build:data -- --refresh`. Add `--night YYYY-MM-DD` to choose which night counts as the last one.
 2. Read the report it prints. It lists every record that was rejected, matched or in conflict. If a check fails, the existing data file is left as it was.

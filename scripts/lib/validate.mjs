@@ -36,6 +36,7 @@ export function findRecordProblems({ tornadoes, counties, places }) {
 
 const isFromSpc = (tornado) => tornado.source === 'spc';
 const isSurveyed = (tornado) => tornado.geom === 'survey';
+const followsCountyPoints = (tornado) => tornado.geom === 'segments';
 const yearOf = (tornado) => String(tornado.date).slice(0, 4);
 
 /** Years that only preliminary sources covered in the existing file and only SPC covers now. */
@@ -57,6 +58,11 @@ function listParts(tornadoes, movedYears) {
     spc: settled.filter(isFromSpc),
     currentYear: settled.filter((tornado) => !isFromSpc(tornado)),
     surveyed: settled.filter(isSurveyed),
+    // In a moved year the surveys have their own limit, so only paths through county points count here.
+    detailedPaths: [
+      ...settled.filter((tornado) => isSurveyed(tornado) || followsCountyPoints(tornado)),
+      ...moved.filter(followsCountyPoints),
+    ],
     movedYear: moved,
     movedYearSurveyed: moved.filter(isSurveyed),
   };

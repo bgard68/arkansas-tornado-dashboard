@@ -213,24 +213,37 @@ label {
   outline-offset: -2px;
 }
 
-/* On a phone the reset button only takes a row while there is something to reset. */
-@media (max-width: 599px) {
+/* Where the reset button has its own row, it only takes it while there is something to reset. */
+@media (max-width: 767.98px) {
   #reset.idle {
     display: none;
   }
 }
 
-@media (min-width: 600px) {
+/* The search gets its own row, and each menu a width that suits its longest text. */
+@media (min-width: 768px) {
+  .filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(144px, 1.5fr) minmax(0, 1.7fr) auto;
+  }
+
+  #reset {
+    grid-column: auto;
+  }
+}
+
+/* One row, because from here on the filters stay on top while the page scrolls. */
+@media (min-width: 1024px) {
   .filters {
     grid-template-columns: minmax(200px, 2fr) 5fr;
   }
 
   .place-field,
-  .filter-fields,
-  #reset {
+  .filter-fields {
     grid-column: auto;
   }
+}
 
+@media (min-width: 1280px) {
   .filter-fields {
     grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   }

@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { REPO_ROOT } from "./helpers/git-sandbox.mjs";
 
+const START_LIMIT_MS = 15_000;
 const PRIVATE = "must-never-be-served";
 const FILES = {
   "index.html": "<!doctype html><title>home</title>",
@@ -49,11 +50,17 @@ function startServer(...args) {
 
 function waitForPort(child) {
   return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`the server gave no 127.0.0.1 address: ${child.output}`)), START_LIMIT_MS);
     child.stdout.on("data", () => {
       const match = /http:\/\/127\.0\.0\.1:(\d+)\//.exec(child.output);
-      if (match) resolve(Number(match[1]));
+      if (!match) return;
+      clearTimeout(timer);
+      resolve(Number(match[1]));
     });
-    child.once("exit", () => reject(new Error(`the server stopped: ${child.output}`)));
+    child.once("exit", () => {
+      clearTimeout(timer);
+      reject(new Error(`the server stopped: ${child.output}`));
+    });
   });
 }
 

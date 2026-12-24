@@ -18,12 +18,18 @@
       : `Data as of ${Core.formatInstantCst(oldest)}`;
   }
 
+  const listFormat = new Intl.ListFormat('en-US');
+
+  /** The data names offices by code, as in "nothing filed yet by LZK, JAN for 2026-08". */
+  const nameOffices = (coverage) => coverage.replace(/\b[A-Z]{3}(?:, [A-Z]{3})*(?= for \d{4}-\d{2}\b)/g,
+    (codes) => listFormat.format(codes.split(', ').map(Core.officeName)));
+
   function sourceItem({ name, url, coverage, retrieved }) {
     // validate.js already rejects anything but https; checking again keeps this link safe on its own.
     const href = Core.safeHttpsUrl(url);
     return el('li', {},
       href === null ? name : el('a', { href, rel: 'noopener noreferrer' }, name),
-      `: ${coverage} (retrieved ${Core.formatDate(retrieved)})`);
+      `: ${nameOffices(coverage)} (retrieved ${Core.formatDate(retrieved)})`);
   }
 
   /** Names each state-line tornado whose casualties the source does not split by state. */

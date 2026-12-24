@@ -27,8 +27,8 @@ jobs:
       contents: read
       security-events: write # upload the results to code scanning
     env:
-      # Without this, CodeQL silently skips files with very long lines: the bundled
-      # Leaflet and the data file.
+      # Without this, CodeQL silently skips files with very long lines, which here
+      # means the data file.
       CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES: "true"
     strategy:
       fail-fast: false

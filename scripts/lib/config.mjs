@@ -93,6 +93,7 @@ export const SANITY = {
    * Most tornadoes each part may lose against the existing file, counted year by year. The moved
    * parts apply only to a year that SPC takes over from the preliminary sources: SPC's final list
    * may differ from the preliminary one by a few tornadoes, and so may the surveys that fit them.
+   * Detailed paths follow a survey or county-line points; without those they become straight lines.
    */
-  maxLost: { spc: 5, currentYear: 0, surveyed: 0, movedYear: 5, movedYearSurveyed: 5 },
+  maxLost: { spc: 5, currentYear: 0, surveyed: 0, detailedPaths: 5, movedYear: 5, movedYearSurveyed: 5 },
 };

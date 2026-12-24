@@ -211,6 +211,53 @@ test('the current year may not lose any tornado, whatever other years gain', () 
   assert.deepEqual(losses(yearly(2026, { 2026: { ncei: 25, dat: 1 } })), [], 'filed with NCEI after the survey');
 });
 
+// --- A path must not quietly become a straight line ------------------------------------------
+
+/** The same file with `counts[year]` of that year's straight lines drawn through county points instead. */
+function throughCounties(file, counts) {
+  const left = { ...counts };
+  const tornadoes = file.tornadoes.map((tornado) => {
+    if (tornado.geom !== 'line' || !(left[tornado.year] > 0)) return tornado;
+    left[tornado.year] -= 1;
+    return { ...tornado, geom: 'segments' };
+  });
+  return { ...file, tornadoes };
+}
+const DETAILED = SANITY.maxLost.detailedPaths;
+
+test('paths through county points that become straight lines are noticed, once there are too many', () => {
+  const previous = throughCounties(yearly(2026), { 1995: 20, 1999: 20 });
+  const now = (counts) => losses(throughCounties(yearly(2026), counts), previous);
+  assert.deepEqual(now({ 1995: 20, 1999: 20 }), []);
+  assert.deepEqual(now({ 1995: 20 - DETAILED, 1999: 20 }), []);
+  assert.equal(now({ 1995: 19 - DETAILED, 1999: 20 }).length, 1);
+  assert.equal(now({ 1995: 19 - DETAILED, 1999: 40 }).length, 1, 'a gain in another year hides nothing');
+  assert.equal(now({ 1995: 20 - DETAILED, 1999: 19 }).length, 1, 'small losses add up');
+  assert.match(now({})[0], /^detailedPaths: 220 tornadoes, down from 260 .* 40 lost counted by year/);
+});
+
+test('a path through county points that gets a survey line is not a loss', () => {
+  const previous = throughCounties(yearly(2026), { 1999: 20 });
+  assert.deepEqual(losses(yearly(2026, { 1999: { surveyed: 20 } }), previous), []);
+});
+
+test('when the window moves on, paths through county points are lost only in the years that stay', () => {
+  const taken = { 2026: { spc: 26, surveyed: 20 } };
+  const previous = throughCounties(yearly(2026), { 1977: 20, 1978: 20 });
+  assert.deepEqual(losses(throughCounties(yearly(2027, taken), { 1978: 20 }), previous), []);
+  assert.equal(losses(throughCounties(yearly(2027, taken), { 1978: 19 - DETAILED }), previous).length, 1);
+});
+
+test('in the year SPC takes over, too many paths through county points that become straight lines are noticed', () => {
+  // 26 tornadoes in 2026: 14 surveyed and 12 through county points.
+  const previous = throughCounties(yearly(2026, { 2026: { surveyed: 14 } }), { 2026: 12 });
+  const now = (count) => losses(throughCounties(yearly(2027, { 2026: { spc: 26, surveyed: 14 } }), { 2026: count }), previous);
+  assert.deepEqual(now(12), []);
+  assert.deepEqual(now(12 - DETAILED), []);
+  assert.equal(now(11 - DETAILED).length, 1);
+  assert.match(now(11 - DETAILED)[0], /^detailedPaths: /);
+});
+
 test('a rejected row that may be a tornado in Arkansas stops the build, others do not', () => {
   const entry = (kind, blocking) => ({ kind, blocking, source: 'spc', id: 'line 7', reason: 'has 3 fields' });
   const problems = sanity(build(), { reportEntries: [entry('rejected-row', true), entry('rejected-row', false), entry('chained')] });

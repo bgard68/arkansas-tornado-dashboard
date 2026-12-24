@@ -36,7 +36,7 @@ test('the page and the build both accept the file', () => {
   assert.deepEqual(findRecordProblems(data), []);
 });
 
-test('the file is exactly what the build writes, safe in a script tag and small enough to load', () => {
+test('the file is in the exact format that the build writes, safe in a script tag and small enough to load', () => {
   assert.ok(serialize(data) === text, 'the file was edited by hand or written by another version');
   assert.doesNotMatch(text, /[<\u2028\u2029\r]/);
   assert.ok(Buffer.byteLength(text) < 3 * 1024 * 1024);

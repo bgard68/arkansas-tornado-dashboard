@@ -36,7 +36,9 @@ const SECRETS = [
   /(?:password|passwd|pwd|secret|token|api[-_]?key|access[-_]?key)["']?\s{0,4}[:=]\s{0,4}(?=[^\s"'`;,(){}[\]<>$]{0,200}\d)(?=[^\s"'`;,(){}[\]<>$]{0,200}[a-z])[^\s"'`;,(){}[\]<>$]{8,200}(?=[\s"'`;,)}\]<>]|$)/gi,
 ];
 
-const EMAILS = [/[A-Za-z0-9._%+[\]-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g];
+// "icon@2x.png" is an image for sharp screens, not an address. It is let through only
+// when the name ends right there; with more of a domain behind it, it is an address.
+const EMAILS = [/[A-Za-z0-9._%+[\]-]{1,64}@(?!2x\.png(?![\w%-]|\.\w))(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g];
 const NOREPLY_EMAIL = /(?:@users\.noreply\.github\.com|^noreply@github\.com)$/i;
 
 export const isGitHubNoreply = (email) => NOREPLY_EMAIL.test(email);

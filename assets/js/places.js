@@ -11,6 +11,18 @@
     .replace(/\s+/g, ' ')
     .trim();
 
+  // The other common way to write a word that place names use. St. is already "st" by now.
+  const OTHER_SPELLING = { fort: 'ft', mount: 'mt', st: 'saint' };
+
+  /** Every way a name may be typed: "Fort Smith" is also found as "ft smith". */
+  function searchKeys(name) {
+    const key = normalize(name);
+    const other = key.replace(/\b(?:fort|mount|st)\b/g, (word) => OTHER_SPELLING[word]);
+    return other === key ? [key] : [key, other];
+  }
+
+  const LARGE_CITY = 10_000; // people; cities this big are listed above counties that match as well
+
   const countyLabel = (name) => (/\bcounty$/i.test(name) ? name : `${name} County`);
 
   /** For places under a heading that already says county. */
@@ -19,7 +31,7 @@
   function countyEntry(county) {
     const label = countyLabel(county.name);
     return {
-      type: 'county', id: county.fips, label, detail: 'County', polygons: county.polygons, pop: 0, key: normalize(label),
+      type: 'county', id: county.fips, label, detail: 'County', polygons: county.polygons, pop: 0, keys: searchKeys(label),
     };
   }
 
@@ -35,7 +47,7 @@
       center,
       polygons: place.polygons,
       pop: place.pop ?? 0,
-      key: normalize(place.name),
+      keys: searchKeys(place.name),
     };
   }
 
@@ -51,12 +63,21 @@
     };
   }
 
-  // Lower is better; null means no match.
-  function matchRank(entry, query) {
-    if (entry.key === query) return 0;
-    if (entry.key.startsWith(query)) return 1;
-    if (entry.key.includes(` ${query}`)) return 2;
-    return entry.key.includes(query) ? 3 : null;
+  // Lower is better; Infinity means no match.
+  function keyRank(key, query) {
+    if (key === query) return 0;
+    if (key === `${query} county`) return 1;
+    if (key.startsWith(query)) return 2;
+    if (key.includes(` ${query}`)) return 3;
+    return key.includes(query) ? 4 : Infinity;
+  }
+
+  const matchRank = ({ keys }, query) => Math.min(...keys.map((key) => keyRank(key, query)));
+
+  /** Among equally good matches: large cities, then counties, then smaller places. */
+  function sizeRank({ type, pop }) {
+    if (type === 'county') return 1;
+    return pop >= LARGE_CITY ? 0 : 2;
   }
 
   /** Best matches first; with an empty query, the largest cities. */
@@ -65,9 +86,9 @@
     if (query === '') return [...index.cities].sort((a, b) => b.pop - a.pop).slice(0, limit);
     return [...index.counties, ...index.cities]
       .map((entry) => ({ entry, rank: matchRank(entry, query) }))
-      .filter(({ rank }) => rank !== null)
+      .filter(({ rank }) => rank !== Infinity)
       .sort((a, b) => a.rank - b.rank
-        || Number(a.entry.type === 'city') - Number(b.entry.type === 'city')
+        || sizeRank(a.entry) - sizeRank(b.entry)
         || b.entry.pop - a.entry.pop
         || a.entry.label.localeCompare(b.entry.label))
       .slice(0, limit)

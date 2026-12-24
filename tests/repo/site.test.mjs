@@ -80,7 +80,7 @@ test("nothing but site files is published", () => {
 
 test("the deployment runs for exactly the files that are published", () => {
   assert.deepEqual(staged.filter((path) => !triggersDeployment(path)), []);
-  const unused = deployTriggers().filter((pattern) => !pattern.startsWith("!") && pattern !== WORKFLOW
+  const unused = deployTriggers().filter((pattern) => !pattern.startsWith("!")
     && !staged.some((path) => matchesGlob(path, pattern)));
   assert.deepEqual(unused, []);
 });

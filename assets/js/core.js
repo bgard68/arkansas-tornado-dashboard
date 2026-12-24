@@ -16,6 +16,9 @@
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
+  // Forecast offices that cover Arkansas.
+  const NWS_OFFICES = { LZK: 'Little Rock', TSA: 'Tulsa', SHV: 'Shreveport', MEG: 'Memphis', JAN: 'Jackson' };
+
   const integerFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
   const decimalFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
@@ -27,6 +30,9 @@
   const plural = (count, one, many = `${one}s`) => `${formatNumber(count)} ${count === 1 ? one : many}`;
   const monthName = (month) => MONTHS[month - 1];
   const shortMonth = (month) => MONTHS[month - 1].slice(0, 3);
+
+  /** "NWS Little Rock" for LZK. An unlisted code is shown as it is. */
+  const officeName = (code) => `NWS ${NWS_OFFICES[code] ?? code}`;
 
   // A size that was never measured is 0 or null.
   const formatLength = (miles) => (miles > 0 ? `${decimalFormat.format(miles)} mi` : 'Not recorded');
@@ -77,7 +83,7 @@
 
   Object.assign(Core, {
     UNKNOWN_EF, EF_LEVELS, STRONG_EF, DAY_MS,
-    efLabel, ratingLabel, plural, monthName, shortMonth,
+    efLabel, ratingLabel, plural, monthName, shortMonth, officeName,
     formatNumber, formatLength, formatWidth,
     formatDate, formatTime, formatInstantCst, formatRangeCst, cstToInstant, wholeDaysBetween,
   });

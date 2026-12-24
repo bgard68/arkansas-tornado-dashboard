@@ -98,7 +98,7 @@ test("logic and data rules cannot read the clock or use random numbers", async (
 // earlier one has set. These are the layers, in the order index.html must load them.
 const LOAD_LAYERS = [
   (path) => path === "assets/js/theme.js", // applies the colors before the page is drawn
-  (path) => path === "vendor/leaflet/leaflet.js" || path === "data/tornado-data.js",
+  (path) => path === "vendor/leaflet/leaflet-src.js" || path === "data/tornado-data.js",
   (path) => PURE_PAGE_MODULES.includes(path),
   (path) => path === "assets/js/dom.js", // the views take its helpers while they load
   (path) => path.startsWith("assets/js/") && path !== "assets/js/app.js",
@@ -106,19 +106,20 @@ const LOAD_LAYERS = [
 ];
 const layerOf = (path) => LOAD_LAYERS.findIndex((belongs) => belongs(path));
 
-const scriptTags = () => [...read("index.html").matchAll(/<script\b[^>]*>/g)].map(([tag]) => ({
-  tag, path: /\bsrc="(?:\.\/)?([^"]+)"/.exec(tag)?.[1] ?? "(inline)",
+// HTML ignores the case of tags and attributes, so <SCRIPT SRC="..."> counts as well.
+const scriptTags = () => [...read("index.html").matchAll(/<script\b[^>]*>/gi)].map(([tag]) => ({
+  tag, path: /\ssrc="(?:\.\/)?([^"]+)"/i.exec(tag)?.[1] ?? "(inline)",
 }));
 
 test("index.html loads every script once, layer by layer", () => {
   const loaded = scriptTags().map(({ path }) => path);
-  assert.deepEqual([...loaded].sort(), [...pageScripts, "data/tornado-data.js", "vendor/leaflet/leaflet.js"].sort());
+  assert.deepEqual([...loaded].sort(), [...pageScripts, "data/tornado-data.js", "vendor/leaflet/leaflet-src.js"].sort());
   assert.deepEqual(loaded, loaded.toSorted((a, b) => layerOf(a) - layerOf(b)));
 });
 
 test("every script but the theme is deferred, so the browser keeps their order", () => {
   const wrong = scriptTags().filter(({ tag, path }) => {
-    const deferred = /\sdefer(?=[\s>])/.test(tag) && !/\s(?:async|type)\b/.test(tag);
+    const deferred = /\sdefer(?=[\s>])/.test(tag) && !/\s(?:async|type)\b/i.test(tag);
     return deferred === (path === "assets/js/theme.js");
   });
   assert.deepEqual(wrong, []);
