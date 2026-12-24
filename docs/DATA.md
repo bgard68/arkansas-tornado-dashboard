@@ -139,7 +139,7 @@ Surveys can take days. A later refresh downloads all survey lines again, so a ne
 
 ## Refresh and recovery
 
-**Only the repository owner may update the published data.** The live site is view-only. Nobody else, automated tools included, may refresh, import or edit the data without the owner's approval.
+**Only the repository owner may update the published data.** The live site is view-only. Nobody else, automated tools included, may refresh, import or edit the data in this repository without the owner's approval.
 
 You need Node.js and a copy of the repository. Run the commands in its main folder.
 
@@ -161,19 +161,24 @@ If anything below happens, the build ends with an error and leaves the existing 
 - **A download fails** after eight attempts, or the answer is not the expected data.
 - **A source looks cut short.** The minimums are 70,000 SPC rows, 10,000 NCEI rows for the current year, 700 survey lines, 1,000 storm reports, 490 cities and towns (95% with a population) and 1,600 tornadoes. There must be exactly 75 counties.
 - **Tornadoes disappear.** Each calendar year is compared with itself. The new data may lose at most five SPC tornadoes, and no current-year tornado or surveyed path. When SPC takes over the finished year, that year may have up to five fewer tornadoes and five fewer surveyed paths. A year that has left the 50-year window is not compared.
-- **Paths lose detail.** At most five paths, counted the same way, may lose their survey line or their county-line points and become straight lines. The limits on surveyed paths above still apply.
+- **Paths lose detail.** No path drawn through county-line points may lose any of them, unless it gets a survey line instead.
 - **A row that may be an Arkansas tornado cannot be read,** or has an impossible value.
 - **The sources contradict themselves:** SPC's two files list different Arkansas tornadoes, or NCEI's county rows can be joined in more than one way.
 - **A reviewed value has changed.** Every correction names the value it was based on. If the source changes it, or the record is gone, a person must review that correction again.
 - **The page would reject the file.** The build runs the page's own checks.
+
+**How losses are counted.** In a year that SPC covers in both files, each tornado is compared with itself, so a gain elsewhere never makes up for a loss. A tornado that is gone takes its path with it: if it had a survey line or county-line points, the refresh stops even though five SPC tornadoes may be lost. An SPC id is made from the date and SPC's own number. If SPC corrects either, the tornado counts as gone.
+
+In the current year and the year SPC takes over, ids can change. Tornadoes whose id is in both files are still compared with themselves. The others are only counted, so there a path that gains detail can hide another that loses it, and lost points on a path are not noticed. In the year SPC takes over, a lost survey line can also stop the refresh if that year had paths through county-line points. For these two years, read the diff of the data file with extra care even when the refresh succeeds.
 
 **Accepting a genuine removal.** Sometimes a source really does withdraw a tornado or a survey. The error then names each limit that was passed, such as `currentYear` or `surveyed`, with the number lost:
 
 1. Read the build report for the cause. It lists rows that could not be used, and survey lines that no longer fit a tornado. It does not name a tornado that is simply gone; step 4 does. If many records are affected, suspect a fault in the source: stop here and keep the existing file.
 2. **Stop and get the repository owner's approval for this removal.** Without it, keep the existing file. With it, in `scripts/lib/config.mjs`, raise only the named limits in `SANITY.maxLost`, and only to the number lost. Do not commit this.
 3. Run `npm run build:data`, without `--refresh` so that it uses the same downloads, and with the same `--night` if you gave one.
-4. Run `git diff data/tornado-data.js`. Each record has its own line, so the diff shows exactly which tornadoes were removed or changed. Confirm each loss in the report and at the source. If you cannot, run `git restore data/tornado-data.js scripts/lib/config.mjs` and stop.
-5. Restore the limits with `git restore scripts/lib/config.mjs` and run `npm run check`. Show the owner exactly which records were removed or changed, and commit only the data file, only after they approve.
+4. Run `git diff data/tornado-data.js`. Each record has its own line, so the diff shows exactly which tornadoes were removed or changed. Confirm each loss in the report and at the source. If you cannot, run `git restore data/tornado-data.js`, undo the limits as in step 5, and stop.
+5. Set each limit back to its old value by hand. Do not use `git restore` on `config.mjs`: during a yearly rollover it would also undo the new `SPC_LAST_YEAR` and `DEFAULT_NIGHT`. Check that `git diff HEAD -- scripts/lib/config.mjs` shows no change in `SANITY`, and run `npm run check`, which fails if a limit is still raised.
+6. Show the owner exactly which records were removed or changed. Only after they approve, commit the data file by itself, or together with the rollover's own changes during a yearly rollover.
 
 ### Undo a refresh
 
@@ -188,4 +193,5 @@ When SPC has published the finished year, and NCEI and the storm reports for the
 1. In `scripts/lib/config.mjs`, set `SPC_LAST_YEAR` to the year SPC has published, and `DEFAULT_NIGHT` to a night that ends in the following year. The SPC addresses and the 50-year window (`YEARS_COVERED`) follow from these.
 2. Review the rows in `scripts/lib/overrides.mjs` whose `id` starts with `ncei-`. SPC now lists those tornadoes under new ids, and the build stops until each row is updated or removed.
 3. Update the years in `index.html`, `package.json`, `README.md` and this file, and the tests that look up tornadoes of the finished year by their old ids.
-4. Refresh, read the report, and run `npm run check`.
+4. Refresh, read the report, and run `npm run check`. If the refresh stops because a tornado or a path's detail is gone, follow "Accepting a genuine removal" above.
+5. Commit all of these changes together, once the owner approves. To undo a rollover, revert that whole commit.

@@ -47,47 +47,77 @@ function findMovedYears(tornadoes, previousTornadoes) {
     !before.get(year).some(isFromSpc) && now.has(year) && now.get(year).every(isFromSpc))));
 }
 
-/**
- * Lists that must not shrink. NCEI and the surveys count together for the current year, because a
- * tornado moves from one to the other when its office files.
- */
-function listParts(tornadoes, movedYears) {
-  const { true: moved = [], false: settled = [] } = Object.groupBy(
-    tornadoes, (tornado) => movedYears.has(yearOf(tornado)));
-  return {
-    spc: settled.filter(isFromSpc),
-    currentYear: settled.filter((tornado) => !isFromSpc(tornado)),
-    surveyed: settled.filter(isSurveyed),
-    // In a moved year the surveys have their own limit, so only paths through county points count here.
-    detailedPaths: [
-      ...settled.filter((tornado) => isSurveyed(tornado) || followsCountyPoints(tornado)),
-      ...moved.filter(followsCountyPoints),
-    ],
-    movedYear: moved,
-    movedYearSurveyed: moved.filter(isSurveyed),
-  };
-}
-
 /** Leaves out years before the new window: the oldest year drops out when the window moves on. */
 const inWindow = (tornadoes, window) => (
   window ? tornadoes.filter((tornado) => Number(yearOf(tornado)) >= window.startYear) : tornadoes);
 
-/** Tornadoes missing in each year, so that a gain in one year cannot hide a loss in another. */
-function countLost(now, before) {
-  const left = Map.groupBy(now, yearOf);
-  return [...Map.groupBy(before, yearOf)]
-    .reduce((lost, [year, list]) => lost + Math.max(0, list.length - (left.get(year)?.length ?? 0)), 0);
+/**
+ * Each year of the existing file: its tornadoes paired by id with the new ones, and those whose id
+ * is gone. SPC keeps its ids, so in a year that is SPC's in both files nothing replaces those. In
+ * other years ids change, when an office files with NCEI or SPC takes over, so new ones may.
+ */
+function compareYears(now, before) {
+  const nowByYear = Map.groupBy(now, yearOf);
+  return [...Map.groupBy(before, yearOf)].map(([year, earlier]) => {
+    const later = nowByYear.get(year) ?? [];
+    const laterById = new Map(later.map((tornado) => [tornado.id, tornado]));
+    const earlierIds = new Set(earlier.map(({ id }) => id));
+    return {
+      pairs: earlier.filter(({ id }) => laterById.has(id)).map((tornado) => [tornado, laterById.get(tornado.id)]),
+      gone: earlier.filter(({ id }) => !laterById.has(id)),
+      replacements: [...earlier, ...later].every(isFromSpc) ? [] : later.filter(({ id }) => !earlierIds.has(id)),
+    };
+  });
+}
+
+const count = (list, matches) => list.filter(matches).length;
+const countUnreplaced = ({ gone, replacements }, belongs) => (
+  Math.max(0, count(gone, belongs) - count(replacements, belongs)));
+
+const lostFrom = (belongs) => (year) => (
+  count(year.pairs, ([earlier, later]) => belongs(earlier) && !belongs(later)) + countUnreplaced(year, belongs));
+
+const isDetailed = (tornado) => isSurveyed(tornado) || followsCountyPoints(tornado);
+const keepsDetail = (earlier, later) => (
+  isSurveyed(later) || (followsCountyPoints(later) && later.path.length >= earlier.path.length));
+
+/**
+ * Paths that lost county-line points and got no survey line. Lost surveys have limits of their own.
+ * Where ids change, a lost survey cannot be told from a lost county-point path, so it counts here
+ * too, up to the number of county-point paths there were: better to stop than to miss one.
+ */
+const lostDetail = (year) => (
+  count(year.pairs, ([earlier, later]) => followsCountyPoints(earlier) && !keepsDetail(earlier, later))
+  + Math.min(count(year.gone, followsCountyPoints), countUnreplaced(year, isDetailed)));
+
+/**
+ * What must not shrink, by the names in SANITY.maxLost. NCEI and the surveys count together for the
+ * current year, because a tornado moves from one to the other when its office files.
+ */
+function listParts(movedYears) {
+  const isMoved = (tornado) => movedYears.has(yearOf(tornado));
+  const part = (belongs, lostIn = lostFrom(belongs)) => ({ belongs, lostIn });
+  return {
+    spc: part((tornado) => !isMoved(tornado) && isFromSpc(tornado)),
+    currentYear: part((tornado) => !isMoved(tornado) && !isFromSpc(tornado)),
+    surveyed: part((tornado) => !isMoved(tornado) && isSurveyed(tornado)),
+    detailedPaths: part(isDetailed, lostDetail),
+    movedYear: part(isMoved),
+    movedYearSurveyed: part((tornado) => isMoved(tornado) && isSurveyed(tornado)),
+  };
 }
 
 function lossProblems({ tornadoes }, previousTornadoes) {
-  const movedYears = findMovedYears(tornadoes, previousTornadoes);
-  const now = listParts(tornadoes, movedYears);
-  const before = listParts(previousTornadoes, movedYears);
-  return Object.entries(SANITY.maxLost)
-    .map(([part, allowed]) => ({ part, allowed, lost: countLost(now[part], before[part]) }))
-    .filter(({ allowed, lost }) => lost > allowed)
-    .map(({ part, allowed, lost }) => `${part}: ${now[part].length} tornadoes, down from ${before[part].length} `
-      + `in the existing file; ${lost} lost counted by year, ${allowed} allowed`);
+  const parts = listParts(findMovedYears(tornadoes, previousTornadoes));
+  const years = compareYears(tornadoes, previousTornadoes);
+  return Object.entries(SANITY.maxLost).flatMap(([name, allowed]) => {
+    const { belongs, lostIn } = parts[name];
+    const lost = years.reduce((total, year) => total + lostIn(year), 0);
+    if (lost <= allowed) return [];
+    const [now, before] = [count(tornadoes, belongs), count(previousTornadoes, belongs)];
+    return [`${name}: ${now} tornadoes, ${now < before ? 'down from' : 'against'} ${before} `
+      + `in the existing file; ${lost} lost counted by year, ${allowed} allowed`];
+  });
 }
 
 /** Signs that a source was empty, cut short or badly changed since the last good build. */

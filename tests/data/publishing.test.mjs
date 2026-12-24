@@ -103,7 +103,7 @@ const FULL = { spc: SANITY.spcRows, ncei: SANITY.nceiRows, surveys: SANITY.surve
 
 /** `counts` tornadoes per source, and enough of everything else. */
 function build({ spc = SANITY.tornadoes, ncei = 0, dat = 0, geom = 'survey', counties = 75, places = SANITY.places, pop = 1 } = {}) {
-  const list = (source, length) => Array.from({ length }, () => ({ source, geom }));
+  const list = (source, length) => Array.from({ length }, (_, index) => ({ id: `${source}-${index}`, source, geom }));
   return {
     tornadoes: [...list('spc', spc), ...list('ncei', ncei), ...list('dat', dat)],
     counties: Array(counties).fill({}), places: Array(places).fill({ pop }),
@@ -153,7 +153,9 @@ function yearly(endYear, changes = {}) {
   const startYear = endYear - 49;
   const list = (year, { spc = 0, ncei = 0, dat = 0, surveyed = 0 }) => (
     Object.entries({ spc, ncei, dat }).flatMap(([source, length]) => Array.from({ length }, () => source))
-      .map((source, index) => ({ source, date: `${year}-04-27`, year, geom: index < surveyed ? 'survey' : 'line' })));
+      .map((source, index) => ({
+        id: `${source}-${year}-${index}`, source, date: `${year}-04-27`, year, geom: index < surveyed ? 'survey' : 'line',
+      })));
   const years = Array.from({ length: 50 }, (_, index) => startYear + index);
   const usual = (year) => (year === endYear ? { ncei: 20, dat: 6, surveyed: 20 } : { spc: 40, surveyed: year >= 2016 ? 20 : 0 });
   return {
@@ -163,6 +165,12 @@ function yearly(endYear, changes = {}) {
 }
 const losses = (current, previous = yearly(2026)) => sanity(current, { previous });
 const LIMITS = SANITY.maxLost;
+
+test('the loss limits are exactly the reviewed ones, so none stays raised after a removal', () => {
+  assert.deepEqual(LIMITS, {
+    spc: 5, currentYear: 0, surveyed: 0, detailedPaths: 0, movedYear: 5, movedYearSurveyed: 5,
+  });
+});
 
 test('a year SPC lists fewer tornadoes for is noticed, once more are gone than corrections explain', () => {
   assert.deepEqual(losses(yearly(2026)), []);
@@ -213,13 +221,15 @@ test('the current year may not lose any tornado, whatever other years gain', () 
 
 // --- A path must not quietly become a straight line ------------------------------------------
 
+const COUNTY_POINTS = [[34.1, -93.9], [34.2, -93.8], [34.3, -93.7], [34.4, -93.6]];
+
 /** The same file with `counts[year]` of that year's straight lines drawn through county points instead. */
 function throughCounties(file, counts) {
   const left = { ...counts };
   const tornadoes = file.tornadoes.map((tornado) => {
     if (tornado.geom !== 'line' || !(left[tornado.year] > 0)) return tornado;
     left[tornado.year] -= 1;
-    return { ...tornado, geom: 'segments' };
+    return { ...tornado, geom: 'segments', path: COUNTY_POINTS };
   });
   return { ...file, tornadoes };
 }
@@ -256,6 +266,99 @@ test('in the year SPC takes over, too many paths through county points that beco
   assert.deepEqual(now(12 - DETAILED), []);
   assert.equal(now(11 - DETAILED).length, 1);
   assert.match(now(11 - DETAILED)[0], /^detailedPaths: /);
+});
+
+test('a single path that becomes a straight line stops the build', () => {
+  assert.equal(SANITY.maxLost.detailedPaths, 0);
+  const previous = throughCounties(yearly(2026), { 1995: 1 });
+  const problems = losses(yearly(2026), previous);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^detailedPaths: .* 1 lost counted by year, 0 allowed$/);
+});
+
+test('in the year SPC takes over, a path that gets a survey line is not a loss, but one that gets nothing is', () => {
+  const previous = throughCounties(yearly(2026, { 2026: { surveyed: 14 } }), { 2026: 12 });
+  const now = (surveyed, count) => (
+    losses(throughCounties(yearly(2027, { 2026: { spc: 26, surveyed } }), { 2026: count }), previous));
+  assert.deepEqual(now(26, 0), []);
+  assert.deepEqual(now(20, 6), []);
+  assert.equal(now(20, 5).length, 1);
+  assert.match(now(20, 5)[0], /^detailedPaths: .* 1 lost counted by year/);
+});
+
+test('surveys lost in the year SPC takes over do not hide a path that lost its county points in another', () => {
+  const previous = throughCounties(yearly(2026), { 1995: 1 });
+  const now = throughCounties(yearly(2027, { 2026: { spc: 26, surveyed: 18 } }), { 2026: 2 });
+  assert.match(losses(now, previous).join('; '), /^detailedPaths: .* 1 lost counted by year, 0 allowed$/);
+});
+
+test('in the year SPC takes over, a survey that becomes county points does not hide a path that becomes straight', () => {
+  // 26 tornadoes in 2026: 14 surveyed and 12 through county points. Afterwards 13 and 12, and one more straight line.
+  const previous = throughCounties(yearly(2026, { 2026: { surveyed: 14 } }), { 2026: 12 });
+  const now = throughCounties(yearly(2027, { 2026: { spc: 26, surveyed: 13 } }), { 2026: 12 });
+  assert.match(losses(now, previous).join('; '), /^detailedPaths: .* 1 lost counted by year, 0 allowed$/);
+});
+
+// --- Each tornado is compared with itself where ids stay the same ----------------------------
+
+/** 2020 has 40 SPC tornadoes: 0 to 19 surveyed, 20 to 29 through county points, 30 to 39 straight. */
+const drawn = () => throughCounties(yearly(2026), { 2020: 10 });
+
+/** The same file with single tornadoes changed, by id. `null` takes a tornado out. */
+const changed = (file, changes) => ({
+  ...file, tornadoes: file.tornadoes.flatMap((tornado) => {
+    const change = changes[tornado.id];
+    return change === null ? [] : [{ ...tornado, ...change }];
+  }),
+});
+const partsLost = (changes, previous = drawn()) => losses(changed(previous, changes), previous)
+  .map((problem) => problem.replace(/^(\w+): .*; (\d+) lost .*$/, '$1 $2'));
+
+test('a path that loses its county points is noticed, whatever another path in that year gains', () => {
+  assert.deepEqual(partsLost({ 'spc-2020-20': { geom: 'line' }, 'spc-2020-30': { geom: 'survey' } }), ['detailedPaths 1']);
+  assert.deepEqual(
+    partsLost({ 'spc-2020-20': { geom: 'line' }, 'spc-2020-30': { geom: 'segments', path: COUNTY_POINTS } }), ['detailedPaths 1']);
+  assert.deepEqual(partsLost({ 'spc-2020-20': { geom: 'survey' } }), [], 'a survey line for the same tornado is a gain');
+});
+
+test('a lost survey line is noticed, whatever another path in that year gains, and is reported once', () => {
+  assert.deepEqual(partsLost({ 'spc-2020-0': { geom: 'line' }, 'spc-2020-30': { geom: 'survey' } }), ['surveyed 1']);
+  assert.deepEqual(partsLost({ 'spc-2020-0': { geom: 'segments', path: COUNTY_POINTS } }), ['surveyed 1']);
+  assert.deepEqual(
+    partsLost({ 'spc-2020-0': { geom: 'line' }, 'spc-2020-20': { geom: 'line' } }), ['surveyed 1', 'detailedPaths 1']);
+});
+
+test('a path that loses only some of its county points is noticed', () => {
+  const kept = (length) => ({ 'spc-2020-20': { path: COUNTY_POINTS.slice(0, length) } });
+  assert.deepEqual(partsLost(kept(4)), []);
+  assert.deepEqual(partsLost(kept(3)), ['detailedPaths 1']);
+  assert.deepEqual(partsLost({ 'spc-2020-20': { path: [...COUNTY_POINTS, [34.5, -93.5]] } }), [], 'more points are a gain');
+});
+
+test('a tornado SPC takes out or gives another id is lost with its path, though a new one appears', () => {
+  assert.deepEqual(partsLost({ 'spc-2020-30': null }), [], 'one straight line is within the limit for SPC');
+  assert.deepEqual(partsLost({ 'spc-2020-20': null }), ['detailedPaths 1']);
+  assert.deepEqual(partsLost({ 'spc-2020-0': { id: 'spc-2020-99' } }), ['surveyed 1']);
+  assert.deepEqual(partsLost({ 'spc-2020-20': { id: 'spc-2020-99' } }), ['detailedPaths 1']);
+});
+
+test('in the current year a survey may move to NCEI, but an NCEI tornado must keep its own', () => {
+  // 2026 has 20 surveyed NCEI tornadoes, then 6 from the surveys alone, which are straight lines here.
+  const previous = changed(drawn(), { 'dat-2026-25': { geom: 'survey' } });
+  assert.deepEqual(partsLost({ 'dat-2026-25': { id: 'ncei-2026-99', source: 'ncei' } }, previous), []);
+  assert.deepEqual(partsLost({ 'ncei-2026-0': { geom: 'line' }, 'dat-2026-20': { geom: 'survey' } }, previous), ['surveyed 1']);
+});
+
+test('a new survey in the current year does not hide a loss in an earlier one', () => {
+  const gain = { 'dat-2026-25': { id: 'ncei-2026-99', source: 'ncei', geom: 'survey' } };
+  assert.deepEqual(partsLost(gain), []);
+  assert.deepEqual(partsLost({ ...gain, 'spc-2020-0': { geom: 'line' } }), ['surveyed 1']);
+  assert.deepEqual(partsLost({ ...gain, 'spc-2020-20': { geom: 'line' } }), ['detailedPaths 1']);
+});
+
+test('the message does not claim a smaller number when a gain makes up for the loss', () => {
+  const [problem] = losses(changed(drawn(), { 'spc-2020-0': { geom: 'line' }, 'spc-2020-30': { geom: 'survey' } }), drawn());
+  assert.match(problem, /^surveyed: 220 tornadoes, against 220 in the existing file; 1 lost counted by year, 0 allowed$/);
 });
 
 test('a rejected row that may be a tornado in Arkansas stops the build, others do not', () => {
