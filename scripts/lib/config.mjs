@@ -12,8 +12,6 @@ export const SPC_LAST_YEAR = 2025;
 /** About 11 metres. Paths and boundaries are rounded before any test, so the file reproduces it. */
 export const COORDINATE_DECIMALS = 4;
 
-export const NWS_OFFICES = ['LZK', 'TSA', 'SHV', 'MEG', 'JAN'];
-
 const SPC_DATA = 'https://www.spc.noaa.gov/wcm/data';
 const TIGERWEB = 'https://tigerweb.geo.census.gov/arcgis/rest/services/Generalized_ACS2024';
 
@@ -27,7 +25,8 @@ export const URLS = {
   states: `${TIGERWEB}/State_County/MapServer/7`,
   counties: `${TIGERWEB}/State_County/MapServer/11`,
   places: `${TIGERWEB}/Places_CouSub_ConCity_SubMCD/MapServer/10`,
-  population: 'https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024_5.csv',
+  /** One file per state: this address, the state's FIPS number without a leading zero, and ".csv". */
+  population: 'https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024_',
 };
 
 export const ALLOWED_HOSTS = new Set(Object.values(URLS).map((url) => new URL(url).host));
@@ -43,14 +42,13 @@ export const DOWNLOAD_LIMITS = {
   maxUnzippedBytes: 250 * MB,
 };
 
-/** Search box for damage surveys: Arkansas plus a margin, as west,south,east,north. */
-export const SURVEY_BOX = '-95.2,32.6,-89.2,36.9';
-
 /** Tolerances used when records from different sources are compared. */
 export const MATCH = {
   /** NCEI county segments join when one ends where the next begins. */
   segmentJoinDeg: 0.002,
   segmentJoinMinutes: 1,
+  /** So do rows of two different counties, which offices often place apart by a few hundredths of a mile. */
+  countyJoinMiles: 0.5,
   /** A survey line matches a tornado when the time and both ends agree. */
   surveyMinutes: 15,
   surveyMiles: 1,
@@ -79,7 +77,10 @@ export const MATCH = {
   locationConflictMiles: 10,
 };
 
-/** A refresh stops when a source falls below these, because it is then broken or cut short. */
+/**
+ * A refresh stops when a source falls below these, because it is then broken or cut short.
+ * The counts are Arkansas's; scripts/lib/states.mjs has those of the other states.
+ */
 export const SANITY = {
   spcRows: 70_000,
   nceiRows: 10_000,

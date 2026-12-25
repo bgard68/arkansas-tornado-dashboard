@@ -1,5 +1,5 @@
-// Checks the data file at the boundary, before anything else reads it.
-// Pure code, no DOM.
+// Checks the data file at the boundary, before anything else reads it. The file says which
+// state it is about, so the check does not depend on what the page shows. Pure code, no DOM.
 (() => {
   'use strict';
   const Core = (globalThis.TornadoCore ??= {});
@@ -11,8 +11,6 @@
   const GEOMETRIES = new Set(['survey', 'segments', 'line', 'point']);
   const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
   const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
-  const FIPS = /^05\d{3}$/;
-  const GEOID = /^05\d{5}$/;
 
   const isText = (value) => typeof value === 'string' && value.trim() !== '';
   const isCount = (value) => Number.isInteger(value) && value >= 0;
@@ -33,14 +31,18 @@
     return url.protocol === 'https:' ? url.href : null;
   }
 
+  /** Census ids start with the state's own two digits. */
+  const isIdIn = (state, value, digits) => typeof value === 'string'
+    && value.length === digits && /^\d+$/.test(value) && value.startsWith(state.fips);
+
   // Each rule is [field, test]. A row's problems are the rules it fails.
-  const COUNTY_RULES = [
-    ['fips', (c) => FIPS.test(c.fips)],
+  const countyRules = (state) => [
+    ['fips', (c) => isIdIn(state, c.fips, 5)],
     ['name', (c) => isText(c.name)],
     ['polygons', (c) => isPolygonList(c.polygons) && c.polygons.length > 0],
   ];
-  const PLACE_RULES = [
-    ['geoid', (p) => GEOID.test(p.geoid)],
+  const placeRules = (state) => [
+    ['geoid', (p) => isIdIn(state, p.geoid, 7)],
     ['name', (p) => isText(p.name)],
     ['kind', (p) => isText(p.kind)],
     ['pop', (p) => p.pop === null || isCount(p.pop)],
@@ -60,7 +62,7 @@
     ['lat/lon', (r) => isLat(r.lat) && isLon(r.lon)],
   ];
 
-  // The same five figures describe a whole track and its Arkansas part.
+  // The same five figures describe a whole track and the state's part of it.
   const FIGURE_RULES = [
     ['ef', (f) => Number.isInteger(f.ef) && f.ef >= -1 && f.ef <= 5],
     ['inj', (f) => isCount(f.inj)],
@@ -73,21 +75,21 @@
   const hasValidNotes = ({ notes }) => notes === undefined || (Array.isArray(notes) && notes.length <= MAX_NOTES
     && notes.every((note) => isText(note) && note.length <= MAX_NOTE_LENGTH));
 
-  /** Multi-state tornadoes must say `ar` (figures, or null for "no split"); others must not have figures. */
-  function hasValidArkansasPart({ multiState, ar }) {
-    if (ar === null) return true;
-    if (ar === undefined) return !multiState;
-    return multiState === true && typeof ar === 'object' && FIGURE_RULES.every(([, passes]) => passes(ar));
+  /** Multi-state tornadoes must give the state's part (figures, or null for "no split"); others must not have figures. */
+  function hasValidPart(multiState, part) {
+    if (part === null) return true;
+    if (part === undefined) return !multiState;
+    return multiState === true && typeof part === 'object' && FIGURE_RULES.every(([, passes]) => passes(part));
   }
 
-  const tornadoRules = (window, fipsSet, geoidSet) => [
+  const tornadoRules = (shareKey, window, fipsSet, geoidSet) => [
     ['id', (t) => isText(t.id)],
     ['date', (t) => isDate(t.date) && t.date >= window.start && t.date <= window.end],
     ['time', (t) => t.time === null || CLOCK.test(t.time)],
     ['year/month', (t) => isDate(t.date)
       && t.year === Number(t.date.slice(0, 4)) && t.month === Number(t.date.slice(5, 7))],
     ...FIGURE_RULES,
-    ['ar', hasValidArkansasPart],
+    [shareKey, (t) => hasValidPart(t.multiState, t[shareKey])],
     ['notes', hasValidNotes],
     ['locationConflict', (t) => t.locationConflict === undefined || typeof t.locationConflict === 'boolean'],
     ['geom', (t) => GEOMETRIES.has(t.geom) && (t.geom === 'point') === t.point],
@@ -150,19 +152,21 @@
   function findProblems(data) {
     if (data === null || typeof data !== 'object') return ['the data file did not load'];
     if (data.schemaVersion !== 1) return ['the data file has an unexpected schema version'];
+    const state = Core.stateOfData(data);
+    if (state === null) return ['the data file names an unknown state'];
     if (!isWindow(data.window ?? null)) return ['the date window is missing or malformed'];
     const problems = isInstant(data.generatedAt) ? [] : ['bad generatedAt'];
     problems.push(
       ...checkRows('sources', data.sources, SOURCE_RULES, 'id'),
-      ...checkRows('counties', data.counties, COUNTY_RULES, 'fips'),
-      ...checkRows('places', data.places, PLACE_RULES, 'geoid'),
+      ...checkRows('counties', data.counties, countyRules(state), 'fips'),
+      ...checkRows('places', data.places, placeRules(state), 'geoid'),
     );
     // Later checks look up counties and places, so stop here if those lists are unusable.
     if (problems.length > 0) return problems;
     const fipsSet = new Set(data.counties.map((c) => c.fips));
     const geoidSet = new Set(data.places.map((p) => p.geoid));
     return [
-      ...checkRows('tornadoes', data.tornadoes, tornadoRules(data.window, fipsSet, geoidSet), 'id'),
+      ...checkRows('tornadoes', data.tornadoes, tornadoRules(Core.shareKey(state), data.window, fipsSet, geoidSet), 'id'),
       ...checkLastNight(data.lastNight ?? null, fipsSet),
     ];
   }

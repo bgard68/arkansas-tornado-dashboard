@@ -3,22 +3,32 @@ import { MATCH } from './config.mjs';
 import { checkedId, checkedLat, checkedLon, cleanText, UNRATED } from './codes.mjs';
 import { distanceMiles } from './geometry.mjs';
 import { combineImpacts, readImpact } from './impact.mjs';
+import { ARKANSAS } from './states.mjs';
 import { epochToCst, minutesBetween } from './time.mjs';
 
-/** The toolkit stores -99 for "not entered". */
-const NOT_ENTERED = -99;
+/** Surveys of tornadoes that hit nothing have no rating; most offices write "UNKNOWN", some this. */
+const NOT_RATED = 'N/A';
 /** Lines that are damage swaths of other kinds, not tornadoes. */
 const NOT_TORNADO = new Set(['TSTM/Wind']);
 
+/** The toolkit stores -99 for "not entered". */
+const NOT_ENTERED = -99;
 const entered = (value) => (value === null || value === NOT_ENTERED ? 0 : value);
 
-function normaliseSurvey({ attributes, geometry }) {
+/** A few widths have a minus sign. That says nothing usable, so the width counts as not entered, and the report says so. */
+function enteredWidth({ objectid, width }, report) {
+  if (entered(width) >= 0) return entered(width);
+  report.add('unusable-width', { source: 'dat', id: String(objectid), reason: 'negative width, read as not entered', width });
+  return 0;
+}
+
+function normaliseSurvey({ attributes, geometry }, report) {
   if (geometry?.paths?.length !== 1) throw new RangeError(`has ${geometry?.paths?.length ?? 0} line parts, expected 1`);
   const epoch = attributes.starttime ?? attributes.stormdate;
   if (!Number.isInteger(epoch)) throw new RangeError('has no start time');
   const impact = readImpact({
-    rating: attributes.efscale, inj: entered(attributes.injuries), fat: entered(attributes.fatalities),
-    lenMi: entered(attributes.length), widYd: entered(attributes.width),
+    rating: attributes.efscale === NOT_RATED ? 'UNKNOWN' : attributes.efscale, inj: entered(attributes.injuries), fat: entered(attributes.fatalities),
+    lenMi: entered(attributes.length), widYd: enteredWidth(attributes, report),
   });
   return {
     objectId: checkedId(attributes.objectid, /^\d{1,12}$/, 'Survey number'),
@@ -31,6 +41,15 @@ function normaliseSurvey({ attributes, geometry }) {
   };
 }
 
+/** How far outside a state, in degrees, a survey line may lie and still belong to one of its tornadoes. */
+const SURVEY_MARGIN = 0.25;
+
+/** Survey lines at or near a state; the search box holds those of other states too. */
+export const surveysNear = ({ south, north, west, east }, features) => features.filter(({ geometry }) => (
+  !geometry?.paths || geometry.paths.flat().some(([lon, lat]) => (
+    lat >= south - SURVEY_MARGIN && lat <= north + SURVEY_MARGIN
+    && lon >= west - SURVEY_MARGIN && lon <= east + SURVEY_MARGIN))));
+
 /** Survey lines for tornadoes, in time order. */
 export function readSurveys(features, report) {
   const surveys = [];
@@ -41,7 +60,7 @@ export function readSurveys(features, report) {
       continue;
     }
     try {
-      surveys.push(normaliseSurvey(feature));
+      surveys.push(normaliseSurvey(feature, report));
     } catch (error) {
       // The checks throw RangeError for a bad value; any other error is a bug.
       if (!(error instanceof RangeError)) throw error;
@@ -148,18 +167,18 @@ export function attachSurveyLines(tornadoes, surveys, report) {
 }
 
 /** A surveyed track that no list covers yet, as a tornado of its own. */
-export function surveyToTornado(survey, stateLookup) {
+export function surveyToTornado(survey, stateLookup, state = ARKANSAS) {
   const startState = stateLookup.stateAt(survey.path[0]);
-  if (!startState) throw new Error(`Survey ${survey.objectId} starts outside Arkansas and its neighbours`);
-  const multiState = survey.path.some((point) => !stateLookup.inArkansas(point));
+  if (!startState) throw new Error(`Survey ${survey.objectId} starts outside ${state.name} and its neighbours`);
+  const multiState = survey.path.some((point) => !stateLookup.inState(point));
   const { objectId, epoch, ef, inj, fat, lenMi, widYd, path } = survey;
   return {
     id: `dat-${objectId}`, sourceId: objectId,
     ...epochToCst(epoch), epoch, ef, inj, fat, lenMi, widYd, path, geom: 'survey',
     officialCounties: [],
     startState, multiState,
-    // The toolkit gives one total per track, so there is no official Arkansas share.
-    ...(multiState && { ar: null }),
+    // The toolkit gives one total per track, so there is no official share for the state.
+    ...(multiState && { [state.shareKey]: null }),
     source: 'dat', prelim: true,
   };
 }

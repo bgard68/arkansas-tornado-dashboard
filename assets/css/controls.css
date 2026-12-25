@@ -65,13 +65,13 @@ button[aria-pressed="true"] {
   top: 8px;
 }
 
-.theme-field {
+.menu-field {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.theme-field select {
+.menu-field select {
   width: auto;
 }
 

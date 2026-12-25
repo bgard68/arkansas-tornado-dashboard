@@ -3,9 +3,12 @@
   'use strict';
   const Core = (globalThis.TornadoCore ??= {});
 
+  // One for all rows: making it anew for each comparison takes most of the time with thousands.
+  const textOrder = new Intl.Collator('en', { numeric: true });
+
   function compareValues(a, b) {
     if (typeof a === 'number' && typeof b === 'number') return a - b;
-    return String(a).localeCompare(String(b), 'en', { numeric: true });
+    return textOrder.compare(String(a), String(b));
   }
 
   /** Returns a new array. Rows without a value (null) stay last in both directions. */

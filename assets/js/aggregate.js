@@ -7,11 +7,11 @@
   const momentKey = (tornado) => `${tornado.date} ${tornado.time ?? ''}`;
   const isLater = (a, b) => momentKey(a) > momentKey(b);
 
-  // Deaths and injuries are Arkansas figures; the rating is for the whole track.
+  // Deaths and injuries are the shown state's; the rating is for the whole track.
   function tally(tornadoes) {
     const totals = { count: 0, strong: 0, deaths: 0, injuries: 0 };
     for (const tornado of tornadoes) {
-      const { fat, inj } = Core.inArkansas(tornado);
+      const { fat, inj } = Core.inState(tornado);
       totals.count += 1;
       totals.strong += tornado.ef >= Core.STRONG_EF ? 1 : 0;
       totals.deaths += fat;
@@ -32,7 +32,7 @@
         tornadoes.filter((t) => t.ef !== Core.UNKNOWN_EF),
         (a, b) => a.ef > b.ef || (a.ef === b.ef && isLater(a, b)),
       ),
-      withoutSplit: tornadoes.filter(Core.lacksArkansasSplit).length,
+      withoutSplit: tornadoes.filter(Core.lacksStateSplit).length,
       preliminary: tornadoes.filter(({ prelim }) => prelim).length,
     };
   }

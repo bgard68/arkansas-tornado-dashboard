@@ -1,11 +1,16 @@
 // Census boundaries and population, normalised to [lat, lon] shapes with a bounding box.
 import { COORDINATE_DECIMALS } from './config.mjs';
-import { ARKANSAS_FIPS, checkedCount, checkedLat, checkedLon, cleanText, stateFromFips } from './codes.mjs';
+import { checkedCount, checkedLat, checkedLon, cleanText } from './codes.mjs';
 import { parseCsv } from './csv.mjs';
 import { boundsOf, gridInside, pointInShape, roundPath, samplePath, shapesOverlap } from './geometry.mjs';
+import { ARKANSAS } from './states.mjs';
 
-/** Census legal descriptions used for Arkansas incorporated places. */
-const PLACE_KINDS = new Map([['25', 'city'], ['43', 'town']]);
+/** Census legal descriptions of incorporated places. The last two are cities merged with their county. */
+const PLACE_KINDS = new Map([['25', 'city'], ['43', 'town'], ['47', 'village'], ['MG', 'city'], ['00', 'city']]);
+/** The Census names these three Tennessee cities after their merged governments; readers know them as here. */
+const EVERYDAY_NAMES = new Map([['4732742', 'Hartsville'], ['4744140', 'Lynchburg'], ['4752006', 'Nashville']]);
+/** Legal description of a city that is a county of its own, such as St. Louis. */
+const INDEPENDENT_CITY = '25';
 
 function shapeOf({ type, coordinates }) {
   const polygons = { Polygon: [coordinates], MultiPolygon: coordinates }[type];
@@ -32,13 +37,13 @@ export function normaliseCounties(features) {
   return features
     .map((feature) => ({
       fips: geoidOf(feature.properties, 5),
-      name: cleanText(feature.properties.BASENAME, 60),
+      name: cleanText(feature.properties.BASENAME, 60) + (feature.properties.LSADC === INDEPENDENT_CITY ? ' city' : ''),
       ...areaOf(feature),
     }))
     .sort(byKey('fips'));
 }
 
-export function normaliseStates(features) {
+export function normaliseStates(features, { stateFromFips } = ARKANSAS) {
   return features.map((feature) => {
     const state = stateFromFips(geoidOf(feature.properties, 2));
     if (!state) throw new Error(`Unexpected state boundary: ${feature.properties.GEOID}`);
@@ -47,10 +52,10 @@ export function normaliseStates(features) {
 }
 
 /** 2024 population estimate per place GEOID (summary level 162 = a whole incorporated place). */
-function populationByPlace(csvText, report) {
+function populationByPlace(csvText, report, state) {
   const { rows } = parseCsv(csvText, {
     required: ['SUMLEV', 'STATE', 'PLACE', 'POPESTIMATE2024'],
-    keep: (row) => row.SUMLEV === '162' && row.STATE === ARKANSAS_FIPS,
+    keep: (row) => row.SUMLEV === '162' && row.STATE === state.fips,
     onBadRow: (line, reason) => report.add('rejected-row', { source: 'population', id: `line ${line}`, reason }),
   });
   return new Map(rows.map((row) => [
@@ -59,8 +64,8 @@ function populationByPlace(csvText, report) {
   ]));
 }
 
-export function normalisePlaces(features, populationCsv, report) {
-  const population = populationByPlace(populationCsv, report);
+export function normalisePlaces(features, populationCsv, report, state = ARKANSAS) {
+  const population = populationByPlace(populationCsv, report, state);
   return features
     .map((feature) => {
       const { properties } = feature;
@@ -72,7 +77,7 @@ export function normalisePlaces(features, populationCsv, report) {
       }
       return {
         geoid,
-        name: cleanText(properties.BASENAME, 80),
+        name: EVERYDAY_NAMES.get(geoid) ?? cleanText(properties.BASENAME, 80),
         kind,
         pop: population.get(geoid) ?? null,
         lat: checkedLat(properties.INTPTLAT),
@@ -88,7 +93,8 @@ const boxesMeet = (a, b) => a.south <= b.north && a.north >= b.south && a.west <
 /**
  * A smaller share of a place in a county is taken for a sliver between generalized boundaries.
  * This also drops four real parts that the Census lists: Horseshoe Bend in Sharp and Fulton,
- * Jennette in St. Francis and Big Flat in Searcy County. No listed tornado is affected.
+ * Jennette in St. Francis and Big Flat in Searcy County. No Arkansas tornado is affected; the
+ * other states have not been looked through for such parts.
  */
 const MIN_COUNTY_SHARE = 0.02;
 
@@ -107,18 +113,18 @@ export const linkCounties = (places, counties) => places.map((place) => {
   const samples = touching.length > 1 ? samplesOf(place) : [];
   const shareIn = (county) => samples.filter((point) => pointInShape(point, county.polygons)).length / samples.length;
   const holding = touching.length > 1 ? touching.filter((county) => shareIn(county) >= MIN_COUNTY_SHARE) : touching;
-  if (holding.length === 0) throw new Error(`${place.name} (${place.geoid}) lies in no Arkansas county`);
+  if (holding.length === 0) throw new Error(`${place.name} (${place.geoid}) lies in no county of its state`);
   return { ...place, countyFips: new Set(holding.map((county) => county.fips)) };
 });
 
-/** Arkansas as the union of its counties, plus the lookup of the state holding a point. */
-export function createStateLookup(counties, neighbours) {
+/** The state as the union of its counties, plus the lookup of the state holding a point. */
+export function createStateLookup(counties, neighbours, { code } = ARKANSAS) {
   const within = ([lat, lon], { bounds }) => lat >= bounds.south && lat <= bounds.north
     && lon >= bounds.west && lon <= bounds.east;
   const holds = (point) => (area) => within(point, area) && pointInShape(point, area.polygons);
-  const inArkansas = (point) => counties.some(holds(point));
+  const inState = (point) => counties.some(holds(point));
   return {
-    inArkansas,
-    stateAt: (point) => (inArkansas(point) ? 'AR' : neighbours.find(holds(point))?.state ?? null),
+    inState,
+    stateAt: (point) => (inState(point) ? code : neighbours.find(holds(point))?.state ?? null),
   };
 }

@@ -1,6 +1,5 @@
 // NCEI's county rows for older tornadoes: they confirm counties and add points between the ends.
 import { MATCH } from './config.mjs';
-import { ARKANSAS } from './codes.mjs';
 import { pathLengthMiles, pointToPathMiles } from './geometry.mjs';
 import { minutesBetween } from './time.mjs';
 
@@ -34,13 +33,13 @@ function followRows({ path, epoch }, rows) {
 const idOf = (chain) => chain.map((row) => row.eventId).join('+');
 
 /**
- * Matches a tornado with its county rows and adds the Arkansas counties they name. Rows that
+ * Matches a tornado with its county rows and adds the state's counties they name. Rows that
  * share no county with the tornado's own codes describe another tornado and are not used.
  */
 export function matchCountyRows(tornado, rows, report) {
   const sameEvent = rows.filter(isSameEvent(tornado));
   const countyRows = sameEvent.length === 1 ? sameEvent : followRows(tornado, rows);
-  const named = new Set(countyRows.filter((row) => row.state === ARKANSAS).map((row) => row.county));
+  const named = new Set(countyRows.map((row) => row.county).filter(Boolean)); // null outside the state
   const official = new Set(tornado.officialCounties);
   if (named.size > 0 && named.isDisjointFrom(official)) {
     report.add('county-rows-refused', {

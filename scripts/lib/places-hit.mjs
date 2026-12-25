@@ -1,9 +1,10 @@
 // Which counties and cities a tornado hit.
 import { MATCH } from './config.mjs';
 import { milesInside, pathToShapeMiles } from './geometry.mjs';
+import { ARKANSAS } from './states.mjs';
 
 const YARDS_PER_MILE = 1760;
-/** Fewer miles than any degree in Arkansas spans, for a quick check on bounding boxes. */
+/** Fewer miles than any degree in these states spans, for a quick check on bounding boxes. */
 const MILES_PER_DEGREE = 50;
 const WHOLE_DEGREES = [-2, -1, 0, 1, 2];
 
@@ -25,8 +26,10 @@ export function wholeDegreeShifts(path, counties) {
   });
 }
 
-function flagConflict(tornado, missed, entered, report) {
+function flagConflict(tornado, missed, entered, report, state) {
   const named = missed.map(({ area }) => area.name).join(', ');
+  // "St. Louis city" already says what it is.
+  const areas = named.endsWith(' city') ? named : `${named} ${state.countyWords.one}`;
   report.add('location-conflict', {
     source: tornado.source, id: tornado.sourceId,
     reason: `drawn far from its official county ${named}; official codes kept, no cities assigned`,
@@ -37,8 +40,8 @@ function flagConflict(tornado, missed, entered, report) {
     ...tornado, counties: tornado.officialCounties.toSorted(), cities: [], locationConflict: true,
     // A reviewed record explains its own conflict.
     notes: tornado.isConflictExplained ? tornado.notes : [...(tornado.notes ?? []),
-      `The mapped location is unreliable: it is far from ${named} County, which the source names. `
-        + 'Either the county or the location may be wrong, so no city is inferred.'],
+      `The mapped location is unreliable: it is far from ${areas}, which the source names. `
+        + `Either the ${state.countyWords.one.toLowerCase()} or the location may be wrong, so no city is inferred.`],
   };
 }
 
@@ -88,7 +91,7 @@ function citiesHit(tornado, counties, places, report) {
 }
 
 /** Adds `counties` and `cities`; flags a record whose official county is far from its path. */
-export function assignPlaces(tornado, { counties, places }, report) {
+export function assignPlaces(tornado, { counties, places, state = ARKANSAS }, report) {
   const byFips = new Map(counties.map((county) => [county.fips, county]));
   const official = new Set(tornado.officialCounties);
   for (const fips of official) {
@@ -100,7 +103,7 @@ export function assignPlaces(tornado, { counties, places }, report) {
     return { area, miles: Number(pathToShapeMiles(tornado.path, area.polygons).toFixed(1)) };
   });
   if (missed.some(({ miles }) => miles > MATCH.locationConflictMiles)) {
-    return flagConflict(tornado, missed, entered, report);
+    return flagConflict(tornado, missed, entered, report, state);
   }
   for (const { area, miles } of missed) {
     report.add('county-official-only', {

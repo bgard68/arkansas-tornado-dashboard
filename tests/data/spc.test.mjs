@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { auditArkansas, auditNeighbours } from '../../scripts/lib/border-audit.mjs';
+import { auditOwnTornadoes, auditNeighbours } from '../../scripts/lib/border-audit.mjs';
 import { createReport } from '../../scripts/lib/report.mjs';
 import { readSpc } from '../../scripts/lib/spc.mjs';
 import { crossingRows, csvOf, ofKind, readSpcRows, spcRow, tornadoRecord } from './helpers/fixtures.mjs';
@@ -179,7 +179,7 @@ test('a neighbour\'s multi-state tornado that reaches Arkansas without an Arkans
 test('an Arkansas tornado drawn outside the state is reported', () => {
   const { stateLookup } = createWorld();
   const report = createReport();
-  auditArkansas([
+  auditOwnTornadoes([
     tornadoRecord({ sourceId: 'inside' }), tornadoRecord({ sourceId: 'crossing', path: [[34.1, -94.1], [34.1, -93.9]] }),
     tornadoRecord({ sourceId: 'outside', path: [[34.1, -94.5]] }),
   ], stateLookup, report);

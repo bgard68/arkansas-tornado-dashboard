@@ -15,14 +15,14 @@
       attributionControl: false, // Leaflet is credited in "About the data"
       zoomControl: false,
       zoomSnap: 0.1, // fine steps, so the state fills the frame at any size
-      minZoom: 5,
+      minZoom: 5, // all of Texas still fits a phone 320 pixels wide
       maxZoom: 14,
       scrollWheelZoom: false,
       zoomAnimation: motion,
       fadeAnimation: motion,
       inertia: motion,
     });
-    // Bottom right is outside Arkansas, so the buttons cover nothing.
+    // Bottom right is outside every state when it is framed, or at most at its very edge.
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     // Wheel zoom only while the map has focus, so scrolling the page never gets stuck on it.
     container.addEventListener('focusin', () => map.scrollWheelZoom.enable());
@@ -54,7 +54,9 @@
       refit?.();
     }).observe(container);
 
-    map.setView([34.8, -92.4], 7); // canvas layers need a view before they are added
+    // Canvas layers need a view before they are added. With the final one, no outline is drawn twice.
+    const [south, west, north, east] = Core.boundingBox(index.counties.flatMap(({ polygons }) => polygons));
+    frame([[south, west], [north, east]]);
     const areas = UI.createAreaLayers({ map, renderer, index, warnings, getPalette, onSelectPlace });
     map.setMaxBounds(areas.stateBounds.pad(0.6));
     frame(areas.stateBounds);

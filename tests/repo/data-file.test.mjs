@@ -1,9 +1,9 @@
-// data/tornado-data.js runs in every visitor's browser, but it is generated and very
-// long, so ESLint skips it and GitHub folds its diff. This keeps it from ever
-// holding code: it must be one assignment of plain JSON and nothing else.
+// The data files run in every visitor's browser, but they are generated and very
+// long, so ESLint skips them and GitHub folds their diffs. This keeps them from ever
+// holding code: each must be one assignment of plain JSON and nothing else.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { REPO_ROOT } from "./helpers/git-sandbox.mjs";
@@ -20,6 +20,16 @@ function parseDataFile(text) {
 test("the data file is one assignment of plain JSON", () => {
   const data = parseDataFile(readFileSync(join(REPO_ROOT, "data", "tornado-data.js"), "utf8"));
   assert.ok(Array.isArray(data.tornadoes) && data.tornadoes.length > 0);
+});
+
+test("so is the file of every other state", () => {
+  const folder = join(REPO_ROOT, "assets", "data");
+  const names = readdirSync(folder);
+  assert.equal(names.length, 6);
+  for (const name of names) {
+    const data = parseDataFile(readFileSync(join(folder, name), "utf8"));
+    assert.ok(Array.isArray(data.tornadoes) && data.tornadoes.length > 0, name);
+  }
 });
 
 test("anything added to it would be noticed", () => {

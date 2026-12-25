@@ -7,13 +7,17 @@
   const byId = (id) => document.getElementById(id);
   const guard = (name, id, create) => UI.guardPanel(name, byId(id), () => create(byId(id)));
 
-  /** The Colors menu is in the page header, so it also has to work when the data does not. */
+  // The two menus in the page header also have to work when the data does not.
   const startColors = (onChange) => guard('The color choice', 'theme-field', () => UI.initTheme(byId('theme'), onChange));
+  const startStatePicker = () => guard('The state choice', 'state-field', () => UI.initStatePicker({
+    select: byId('state'), confirm: byId('state-go'), go: (code) => { location.search = Core.queryForState(code); },
+  }));
 
   function showDataError({ total, problems }) {
     startColors(() => {}); // nothing is drawn on a canvas here, so nothing needs redrawing
     byId('dashboard').hidden = true;
     byId('data-error').hidden = false;
+    byId('data-error-file').textContent = Core.stateDataPath(Core.shownState().code);
     byId('data-error-list').replaceChildren(...problems.map((text) => UI.el('li', {}, text)));
     console.error(`The data file has ${total} problem(s)`, problems);
   }
@@ -161,7 +165,31 @@
     guard('The source list', 'sources', (container) => UI.showSources(container, data, index));
   }
 
-  const check = Core.validateData(globalThis.TORNADO_DATA);
-  if (check.ok) start(globalThis.TORNADO_DATA);
-  else showDataError(check);
+  const showOneProblem = (text) => showDataError({ total: 1, problems: [text] });
+
+  /** Starts the page only with sound data about the state in its heading. */
+  function open(data) {
+    showLoading(false);
+    const check = Core.validateData(data);
+    if (!check.ok) showDataError(check);
+    else if (Core.stateOfData(data) !== Core.shownState()) showOneProblem(`the file is about ${Core.stateOfData(data).name}`);
+    else start(data);
+  }
+
+  function showLoading(on) {
+    byId('state-loading').hidden = !on;
+    byId('dashboard').hidden = on;
+  }
+
+  Core.showState(Core.stateFromQuery(location.search));
+  UI.showStateWords(Core.shownState(), Core.HOME_STATE);
+  startStatePicker();
+  showLoading(true); // Arkansas's data is already here, so its page never gets to draw this
+  UI.loadStateData(Core.shownState().code, {
+    onReady: open,
+    onMissing() {
+      showLoading(false);
+      showOneProblem('the file could not be loaded');
+    },
+  });
 })();

@@ -50,6 +50,15 @@ test('a point in a hole is outside, and any polygon of several can contain it', 
   assert.equal(pointInPolygons([15, 15], polygons), false);
 });
 
+test('the bounding box covers every polygon and includes its own edge', () => {
+  const square = (south, west) => [[[south, west], [south + 1, west], [south + 1, west + 1], [south, west + 1], [south, west]]];
+  const box = Core.boundingBox([square(30, -95), square(33, -91)]);
+  assert.deepEqual(box, [30, -95, 34, -90]);
+  assert.equal(Core.pointInBounds([32, -92.5], box), true); // between the two, which only the exact test can tell
+  assert.equal(Core.pointInBounds([30, -95], box), true);
+  for (const outside of [[29.9, -92], [34.1, -92], [32, -95.1], [32, -89.9]]) assert.equal(Core.pointInBounds(outside, box), false);
+});
+
 test('a path meets a box it crosses, starts in or touches, and misses one it passes beside', () => {
   const box = { left: 10, right: 20, top: 10, bottom: 20 };
   const meets = (...points) => Core.pathMeetsBox(points.map(([x, y]) => ({ x, y })), box);

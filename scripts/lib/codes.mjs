@@ -1,37 +1,51 @@
 // Code systems shared by the sources: state and county FIPS, EF ratings, checked numbers.
 
-export const ARKANSAS = 'AR';
-export const ARKANSAS_FIPS = '05';
 export const UNRATED = -1;
 
-/** Arkansas and its neighbours: the only states an Arkansas tornado can start in. */
-const REGION = [
-  ['05', 'AR', 'ARKANSAS'],
-  ['22', 'LA', 'LOUISIANA'],
-  ['28', 'MS', 'MISSISSIPPI'],
-  ['29', 'MO', 'MISSOURI'],
-  ['40', 'OK', 'OKLAHOMA'],
-  ['47', 'TN', 'TENNESSEE'],
-  ['48', 'TX', 'TEXAS'],
-];
+/** The seven states of the dashboard and every state that borders one of them. */
+const US_STATES = new Map([
+  ['AL', ['01', 'Alabama']], ['AR', ['05', 'Arkansas']], ['CO', ['08', 'Colorado']], ['GA', ['13', 'Georgia']],
+  ['IL', ['17', 'Illinois']], ['IA', ['19', 'Iowa']], ['KS', ['20', 'Kansas']], ['KY', ['21', 'Kentucky']],
+  ['LA', ['22', 'Louisiana']], ['MS', ['28', 'Mississippi']], ['MO', ['29', 'Missouri']], ['NE', ['31', 'Nebraska']],
+  ['NM', ['35', 'New Mexico']], ['NC', ['37', 'North Carolina']], ['OK', ['40', 'Oklahoma']], ['TN', ['47', 'Tennessee']],
+  ['TX', ['48', 'Texas']], ['VA', ['51', 'Virginia']],
+]);
 
-export const REGION_STATES = new Set(REGION.map(([, abbr]) => abbr));
-export const NEIGHBOUR_FIPS = REGION.map(([fips]) => fips).filter((fips) => fips !== ARKANSAS_FIPS);
-
-const BY_FIPS = new Map(REGION.map(([fips, abbr]) => [fips, abbr]));
-const BY_NAME = new Map(REGION.map(([, abbr, name]) => [name, abbr]));
-
-/** Two-letter code, or null for a state that does not touch Arkansas. */
-export const stateFromFips = (fips) => BY_FIPS.get(fips) ?? null;
-export const stateFromName = (name) => BY_NAME.get(name) ?? null;
-
-/** Five-digit FIPS of an Arkansas county from its county number; null for 0, which means "none". */
-export function arkansasCounty(code) {
-  const number = checkedCount(code, 149, 'Arkansas county code');
-  if (number === 0) return null;
-  if (number % 2 === 0) throw new RangeError(`Arkansas county code is not odd: ${code}`);
-  return ARKANSAS_FIPS + String(number).padStart(3, '0');
+/**
+ * The codes of one state and its neighbours, the only states its tornadoes can start in.
+ * County numbers are odd up to `lastCounty`, except the ones in `otherCounties`.
+ */
+export function createStateCodes({ code, neighbours, lastCounty, otherCounties = [] }) {
+  const [fips, name] = US_STATES.get(code);
+  const region = [code, ...neighbours].map((abbr) => [abbr, ...US_STATES.get(abbr)]);
+  const byFips = new Map(region.map(([abbr, stateFips]) => [stateFips, abbr]));
+  const byName = new Map(region.map(([abbr, , stateName]) => [stateName.toUpperCase(), abbr]));
+  const isCounty = (number) => (number % 2 === 1 && number <= lastCounty) || otherCounties.includes(number);
+  return {
+    code, fips, name,
+    regionStates: new Set(byFips.values()),
+    neighbourFips: neighbours.map((abbr) => US_STATES.get(abbr)[0]).sort(),
+    /** Two-letter code, or null for a state that does not touch this one. */
+    stateFromFips: (value) => byFips.get(value) ?? null,
+    stateFromName: (value) => byName.get(value) ?? null,
+    /** Five-digit FIPS from a county number; null for 0, which means "none". */
+    countyFips(value) {
+      const number = checkedCount(value, 999, `${name} county code`);
+      if (number === 0) return null;
+      if (!isCounty(number)) throw new RangeError(`${name} has no county with code ${value}`);
+      return fips + String(number).padStart(3, '0');
+    },
+    /** All counties numbered from `first` to `last`, as NWS warnings write a range. */
+    countyRange: (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index)
+      .filter(isCounty).map((number) => fips + String(number).padStart(3, '0')),
+  };
 }
+
+export const ARKANSAS_CODES = createStateCodes({
+  code: 'AR', neighbours: ['LA', 'MS', 'MO', 'OK', 'TN', 'TX'], lastCounty: 149,
+});
+/** The same functions for Arkansas alone, for the tests of its codes. */
+export const { stateFromFips, stateFromName, countyFips: arkansasCounty } = ARKANSAS_CODES;
 
 /** Rating from "EF3", "EFU", "UNKNOWN", "3" or "-9". Unknown becomes -1; anything else throws. */
 export function parseRating(text) {

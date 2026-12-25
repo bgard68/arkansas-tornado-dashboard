@@ -14,7 +14,7 @@ import { countyFeatures, COUNTY_SIZE, placeFeature, populationRow, stateFeatures
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const FAKE_FETCH = new URL('./fake-fetch.mjs', import.meta.url).href;
-const COPIED = ['scripts/build-data.mjs', 'scripts/lib', 'assets/js/core.js', 'assets/js/validate.js'];
+const COPIED = ['scripts/build-data.mjs', 'scripts/lib', 'assets/js/core.js', 'assets/js/states.js', 'assets/js/validate.js'];
 const TABLES = [
   ['scripts/lib/overrides.mjs', 'OVERRIDES'],
   ['scripts/lib/struck-towns.mjs', 'STRUCK_TOWNS'],

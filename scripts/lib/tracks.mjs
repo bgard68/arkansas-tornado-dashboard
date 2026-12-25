@@ -3,7 +3,8 @@ import { COORDINATE_DECIMALS } from './config.mjs';
 import { addCountyPoints, matchCountyRows } from './county-rows.mjs';
 import { isCovered } from './coverage.mjs';
 import { pathToShapeMiles, roundPath } from './geometry.mjs';
-import { countiesNamed } from './narrative.mjs';
+import { countiesInAccounts } from './narrative.mjs';
+import { ARKANSAS } from './states.mjs';
 import { attachSurveyLines, surveyToTornado } from './surveys.mjs';
 import { epochToCst } from './time.mjs';
 
@@ -18,24 +19,24 @@ function roundTrack(tornado) {
  * A survey that fits no listed tornado is added only when its office has not filed with NCEI for
  * that month; otherwise it goes to the report.
  */
-export function drawTracks({ listed, surveys, countyRows, filed, until }, { counties, stateLookup }, report) {
+export function drawTracks({ listed, surveys, countyRows, filed, until }, { counties, stateLookup, state = ARKANSAS }, report) {
   const matched = listed.map((tornado) => matchCountyRows(tornado, countyRows, report));
   const { tornadoes, unused } = attachSurveyLines(matched, surveys.filter((survey) => survey.epoch < until), report);
 
-  const hitsArkansas = (survey) => counties.some((county) => pathToShapeMiles(survey.path, county.polygons) === 0);
+  const hitsState = (survey) => counties.some((county) => pathToShapeMiles(survey.path, county.polygons) === 0);
   const { true: unlisted = [], false: added = [] } = Object.groupBy(
-    unused.filter(hitsArkansas), (survey) => isCovered(survey, filed));
+    unused.filter(hitsState), (survey) => isCovered(survey, filed, state));
   for (const survey of unlisted) {
     report.add('survey-not-listed', {
-      source: 'dat', id: survey.objectId, reason: 'survey line in Arkansas that fits no listed tornado; not added',
+      source: 'dat', id: survey.objectId, reason: `survey line in ${state.name} that fits no listed tornado; not added`,
       name: survey.name, ...epochToCst(survey.epoch), ef: survey.ef, lenMi: survey.lenMi,
       from: survey.path[0], to: survey.path.at(-1),
     });
   }
   return [
     ...tornadoes.map((tornado) => addCountyPoints(tornado, report)),
-    ...added.map((survey) => surveyToTornado(survey, stateLookup)),
+    ...added.map((survey) => surveyToTornado(survey, stateLookup, state)),
   ].map((tornado) => ({
-    ...roundTrack(tornado), narrativeCounties: countiesNamed((tornado.accounts ?? []).join(' '), counties),
+    ...roundTrack(tornado), narrativeCounties: countiesInAccounts(tornado.accounts ?? [], counties, state.countyWords),
   }));
 }

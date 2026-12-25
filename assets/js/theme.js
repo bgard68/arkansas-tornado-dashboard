@@ -1,6 +1,6 @@
 // Dark, light or automatic colors. Loaded in <head> so a saved choice applies before the
-// page is drawn. Colors live in tokens.css; the canvas map cannot use CSS variables, so
-// readPalette() hands it the current values.
+// page is drawn; for the same reason it marks a page that asks for a state. Colors live in
+// tokens.css; the canvas map cannot use CSS variables, so readPalette() hands it the values.
 (() => {
   'use strict';
   const UI = (globalThis.TornadoUI ??= {});
@@ -67,5 +67,8 @@
   }
 
   apply(loadChoice());
+  // index.html is written for Arkansas. When the address asks for a state, layout.css keeps the
+  // heading and the dashboard unseen until state-words.js has put in the right names.
+  if (/[?&]state=/i.test(location.search)) root.dataset.statePending = 'true';
   Object.assign(UI, { readPalette, initTheme });
 })();

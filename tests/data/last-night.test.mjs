@@ -6,7 +6,7 @@ import { reportsWithoutTrack, summariseNight, tracksWithoutReport } from '../../
 import { readSurveys } from '../../scripts/lib/surveys.mjs';
 import { windowForNight } from '../../scripts/lib/time.mjs';
 import { drawTracks } from '../../scripts/lib/tracks.mjs';
-import { arkansasCountiesInWarning } from '../../scripts/lib/ugc.mjs';
+import { countiesInWarning } from '../../scripts/lib/ugc.mjs';
 import { ofKind, surveyFeature, tornadoRecord } from './helpers/fixtures.mjs';
 import { createWorld } from './helpers/world.mjs';
 
@@ -142,12 +142,12 @@ test('a blank basis is shown as not stated', () => {
 });
 
 test('county lines are read with several states, ranges and line breaks', () => {
-  const read = (codes) => arkansasCountiesInWarning(warningText(codes));
+  const read = (codes) => countiesInWarning(warningText(codes));
   assert.deepEqual(read('ARC071-101'), ['05071', '05101']);
   assert.deepEqual(read('OKC001-135-ARC033-047'), ['05033', '05047']);
   assert.deepEqual(read('ARC033-047-OKC001-135'), ['05033', '05047'], 'Oklahoma\'s numbers must not become Arkansas\'s');
   assert.deepEqual(read('ARC001>007-143'), ['05001', '05003', '05005', '05007', '05143']);
   assert.deepEqual(read('ARC001-003-\nOKC001-\nARC005'), ['05001', '05003', '05005']);
-  assert.deepEqual(arkansasCountiesInWarning(warningText('ARC071-101').replaceAll('\n', '\r\n')), ['05071', '05101']);
+  assert.deepEqual(countiesInWarning(warningText('ARC071-101').replaceAll('\n', '\r\n')), ['05071', '05101']);
   assert.throws(() => read('ARC071-1O1'), /county/i);
 });

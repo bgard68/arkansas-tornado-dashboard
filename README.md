@@ -4,13 +4,31 @@
 [![CodeQL](https://github.com/bgard68/arkansas-tornado-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/bgard68/arkansas-tornado-dashboard/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An interactive map of the recorded tornado paths in Arkansas from 1977 to 2026. Pick a county or a city to see which tornadoes crossed it, when, how strong they were, and how many people were hurt.
+An interactive map of the recorded tornado paths in Arkansas and six nearby states from 1977 to 2026. Pick a county or a city to see which tornadoes crossed it, when, how strong they were, and how many people were hurt.
 
 **Try it: [bgard68.github.io/arkansas-tornado-dashboard](https://bgard68.github.io/arkansas-tornado-dashboard/)**
 
 [![The dashboard: tornado paths on a map of Arkansas, with filters and totals](docs/screenshot.png)](https://bgard68.github.io/arkansas-tornado-dashboard/)
 
 > **Not an official National Weather Service product. Do not use it for safety decisions.** For current warnings, follow [weather.gov](https://www.weather.gov/).
+
+## Choose a state
+
+The page opens with Arkansas. The **State** menu at the top switches to another state, and each state has its own link:
+
+| State | Link | Data file |
+|---|---|---|
+| Arkansas | [the plain address](https://bgard68.github.io/arkansas-tornado-dashboard/) | `data/tornado-data.js` |
+| Louisiana | [`?state=LA`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=LA) | `assets/data/tornado-data-la.js` |
+| Mississippi | [`?state=MS`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=MS) | `assets/data/tornado-data-ms.js` |
+| Missouri | [`?state=MO`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=MO) | `assets/data/tornado-data-mo.js` |
+| Oklahoma | [`?state=OK`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=OK) | `assets/data/tornado-data-ok.js` |
+| Tennessee | [`?state=TN`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=TN) | `assets/data/tornado-data-tn.js` |
+| Texas | [`?state=TX`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=TX) | `assets/data/tornado-data-tx.js` |
+
+Each state is shown by itself. A tornado that crossed a state line is in the file of every listed state it touched, so do not add the states together.
+
+**Arkansas had the closest review.** Its records got the most checking by hand, and its city hits were compared with the written accounts where there are any. The other states follow the same rules, but their city hits rest on the drawn paths and were not checked against written accounts.
 
 ## Run it
 
@@ -23,6 +41,8 @@ There is nothing to install or build. Use whichever suits you:
 ## The night of December 22, 2026
 
 **When the data was collected on December 23, no tornado had been confirmed in Arkansas for that night.** The National Weather Service did issue tornado warnings for parts of the state, based on radar. The dashboard shows them as *warned areas*, separate from tornado paths, and does not count them as tornadoes. Damage surveys can take days, so this can change with a later refresh.
+
+For the other states, that night was checked on December 25. Each state's page has its own summary of it.
 
 ## Where the data comes from
 
@@ -50,15 +70,16 @@ Keep these limits in mind:
 The page is plain HTML, CSS and JavaScript. It has no runtime npm dependencies, no server and no build step. [Leaflet](https://leafletjs.com/) is bundled, and nothing is loaded from another site.
 
 ```text
-public sources -> scripts/build-data.mjs -> data/tornado-data.js -> index.html + assets/js
+public sources -> scripts/build-data.mjs -> one data file per state -> index.html + assets/js
 ```
 
 | Part | Responsibility |
 |---|---|
 | `scripts/build-data.mjs` | Entry point: connects the downloads, the rules and the output file |
 | `scripts/lib/` | Data rules. They take their input as arguments; only `files.mjs` reads or writes files |
-| `data/tornado-data.js` | The generated data, and the only thing the scripts and the page share |
-| `assets/js/`, `TornadoCore` files | The page's logic: checking the data, filtering, totals, geometry, wording. No browser access |
+| `data/tornado-data.js` | The generated data for Arkansas, loaded with the page |
+| `assets/data/` | The generated data for the other states, one file each. The page loads one only when its state is chosen |
+| `assets/js/`, `TornadoCore` files | The page's logic: the list of states, checking the data, filtering, totals, geometry, wording. No browser access. The build uses the same check |
 | `assets/js/`, `TornadoUI` files | The views. `app.js` connects them to the logic |
 | `scripts/site/` | Says which files make up the site, and how a request is read |
 | `scripts/stage-site.mjs`, `scripts/serve.mjs` | Copy those files for the live site, or serve them on your own computer |
@@ -73,17 +94,17 @@ You need Node.js 22.13 or later and [gitleaks](https://github.com/gitleaks/gitle
 | Command | What it does |
 |---|---|
 | `npm run check` | Everything CI runs: secret scan, commit check, hygiene check, lint and tests |
-| `npm run build:data -- --refresh` | Downloads the sources again and rebuilds the data file |
+| `npm run build:data -- --refresh` | Downloads the sources again and rebuilds the Arkansas data file. Add `--state TX` for another state |
 | `npm start` | Serves the page at `http://127.0.0.1:8080/`, for this computer only. Use `npm start -- --port 9000` for another port |
 
 **Refresh the data.** Only the repository owner may update the published data.
 
-1. Run `npm run build:data -- --refresh`. Add `--night YYYY-MM-DD` to choose which night counts as the last one.
+1. Run `npm run build:data -- --refresh`. Add `--state TX` for a state other than Arkansas, and `--night YYYY-MM-DD` to choose which night counts as the last one.
 2. Read the report it prints. It lists every record that was rejected, matched or in conflict. If a check fails, the existing data file is left as it was.
 3. Run `npm run check`, open `index.html`, and review the diff. Each tornado is on its own line.
 4. Commit the data file by itself, so that it can be undone by itself.
 
-**Deploy.** A push to `main` updates the live site only if it changes `index.html`, `assets/`, `vendor/` or the data file, and only after `npm run check` passes there. Changes to documentation, tests, tooling or workflows deploy nothing. The **Deploy site** workflow can also be started by hand.
+**Deploy.** A push to `main` updates the live site only if it changes `index.html`, `assets/`, `vendor/` or a data file, and only after `npm run check` passes there. Changes to documentation, tests, tooling or workflows deploy nothing. The **Deploy site** workflow can also be started by hand.
 
 **Roll back.** Run `git revert <commit>` on the data commit and push. That deploys the previous data.
 

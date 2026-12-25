@@ -13,10 +13,12 @@ function getElementById(id) {
   return elements.get(id);
 }
 globalThis.document = { ...fakeDocument, getElementById };
+globalThis.location = { search: '' };
 globalThis.matchMedia = () => ({ matches: false });
 await import('../../assets/js/dom.js');
 await import('../../assets/js/panel-guard.js');
 await import('../../assets/js/tornado-view.js');
+await import('../../assets/js/state-data.js');
 const UI = globalThis.TornadoUI;
 
 const options = {}; // what each panel was created with
@@ -29,7 +31,7 @@ for (const name of ['Legend', 'Map', 'Filters', 'PlaceChip', 'StatTiles', 'Empty
     return { update(view) { views[name] = view; }, setTier() {}, showWholeState() { wholeStateShown += 1; }, zoomToTornado() {} };
   };
 }
-Object.assign(UI, { initTabs: () => () => {}, initPlaceSearch() {}, initTheme() {}, showFreshness() {}, showSources() {} });
+Object.assign(UI, { initTabs: () => () => {}, initPlaceSearch() {}, initTheme() {}, showFreshness() {}, showSources() {}, showStateWords() {}, initStatePicker() {} });
 await import('../../assets/js/app.js');
 
 const { tornadoes } = globalThis.TORNADO_DATA;

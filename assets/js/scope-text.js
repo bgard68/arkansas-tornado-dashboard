@@ -5,7 +5,7 @@
   const Core = (globalThis.TornadoCore ??= {});
 
   function placePhrase(place, cityScope) {
-    if (place === null) return 'touched Arkansas';
+    if (place === null) return `touched ${Core.shownState().name}`;
     if (place.type === 'county') return `recorded in ${place.label}`;
     if (cityScope === 'limits') return `listed for ${place.label}`; // by the drawn path or an official account
     return `passed within ${cityScope} miles of the center of ${place.label}`;

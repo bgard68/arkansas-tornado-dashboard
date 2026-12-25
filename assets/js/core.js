@@ -16,8 +16,14 @@
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
-  // Forecast offices that cover Arkansas.
-  const NWS_OFFICES = { LZK: 'Little Rock', TSA: 'Tulsa', SHV: 'Shreveport', MEG: 'Memphis', JAN: 'Jackson' };
+  // Forecast offices that cover the seven states.
+  const NWS_OFFICES = {
+    AMA: 'Amarillo', BRO: 'Brownsville', CRP: 'Corpus Christi', DVN: 'Quad Cities', EAX: 'Kansas City', EPZ: 'El Paso',
+    EWX: 'Austin/San Antonio', FWD: 'Fort Worth', HGX: 'Houston', HUN: 'Huntsville', JAN: 'Jackson', LCH: 'Lake Charles',
+    LIX: 'New Orleans', LSX: 'St. Louis', LUB: 'Lubbock', LZK: 'Little Rock', MAF: 'Midland', MEG: 'Memphis',
+    MOB: 'Mobile', MRX: 'Morristown', OHX: 'Nashville', OUN: 'Norman', PAH: 'Paducah', SGF: 'Springfield',
+    SHV: 'Shreveport', SJT: 'San Angelo', TSA: 'Tulsa',
+  };
 
   const integerFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
   const decimalFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });

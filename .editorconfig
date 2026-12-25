@@ -16,7 +16,7 @@ end_of_line = crlf
 trim_trailing_whitespace = false
 
 # Generated and third-party files: leave the bytes alone.
-[{data/tornado-data.js,vendor/**}]
+[{data/tornado-data.js,assets/data/**,vendor/**}]
 charset = unset
 end_of_line = unset
 indent_style = unset

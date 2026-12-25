@@ -2,7 +2,7 @@
   "name": "arkansas-tornado-dashboard",
   "version": "1.0.0",
   "private": true,
-  "description": "Interactive map of Arkansas tornado paths, 1977 to 2026, by county and city.",
+  "description": "Interactive map of tornado paths in Arkansas and six nearby states, 1977 to 2026, by county and city.",
   "license": "MIT",
   "author": "bgard68",
   "homepage": "https://bgard68.github.io/arkansas-tornado-dashboard/",

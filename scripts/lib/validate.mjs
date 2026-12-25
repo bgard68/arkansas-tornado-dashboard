@@ -1,35 +1,36 @@
 // Last gates before publishing. The page's own validator (assets/js/validate.js) checks the file
 // format and runs in the build too; this module checks what the page does not.
 import { SANITY } from './config.mjs';
-import { ARKANSAS, REGION_STATES } from './codes.mjs';
 import { isImpact } from './impact.mjs';
+import { ARKANSAS } from './states.mjs';
 
-/** Tracks may leave Arkansas, but not this box around it and its neighbours. */
-const REGION = { south: 31, north: 39, west: -97, east: -87 };
 const ID_FORMAT = /^(?:spc-\d{8}-\d{1,10}(?:-\d{1,3})?|ncei-\d{1,12}|dat-\d{1,12})$/;
 
-const inRegion = ([lat, lon]) => lat >= REGION.south && lat <= REGION.north && lon >= REGION.west && lon <= REGION.east;
+/** Tracks may leave the state, but not the box around it and the parts of its neighbours they can reach. */
+const inRegion = ({ region: { south, north, west, east } }) => ([lat, lon]) => (
+  lat >= south && lat <= north && lon >= west && lon <= east);
 const isSortedSet = (list) => list.every((value, index) => index === 0 || list[index - 1] < value);
 
-function tornadoProblems(tornado) {
+function tornadoProblems(tornado, state) {
+  const share = tornado[state.shareKey];
   const checks = {
     'malformed id': ID_FORMAT.test(tornado.id) && tornado.id.startsWith(`${tornado.source}-`),
-    'figures out of range': isImpact(tornado) && (!tornado.ar || isImpact(tornado.ar)),
-    'path outside the region': tornado.path.every(inRegion),
+    'figures out of range': isImpact(tornado) && (!share || isImpact(share)),
+    'path outside the region': tornado.path.every(inRegion(state)),
     'no county': tornado.counties.length > 0,
     'counties or cities repeated or unsorted': isSortedSet(tornado.counties) && isSortedSet(tornado.cities),
-    'unknown start state': REGION_STATES.has(tornado.startState),
-    'start state contradicts multiState': tornado.startState === ARKANSAS || tornado.multiState,
+    'unknown start state': state.regionStates.has(tornado.startState),
+    'start state contradicts multiState': tornado.startState === state.code || tornado.multiState,
     'cities on a record with an unreliable location': !tornado.locationConflict || tornado.cities.length === 0,
     'location conflict without a note': !tornado.locationConflict || tornado.notes?.length > 0,
   };
   return Object.entries(checks).filter(([, passed]) => !passed).map(([problem]) => `${tornado.id}: ${problem}`);
 }
 
-export function findRecordProblems({ tornadoes, counties, places }) {
+export function findRecordProblems({ tornadoes, counties, places }, state = ARKANSAS) {
   return [
-    ...tornadoes.flatMap(tornadoProblems),
-    ...[...counties, ...places].filter((area) => !area.polygons.flat(2).every(inRegion))
+    ...tornadoes.flatMap((tornado) => tornadoProblems(tornado, state)),
+    ...[...counties, ...places].filter((area) => !area.polygons.flat(2).every(inRegion(state)))
       .map((area) => `${area.name}: boundary outside the region`),
   ];
 }
@@ -121,23 +122,24 @@ function lossProblems({ tornadoes }, previousTornadoes) {
 }
 
 /** Signs that a source was empty, cut short or badly changed since the last good build. */
-export function findSanityProblems({ dataset, sourceRows, reportEntries, previous }) {
+export function findSanityProblems({ dataset, sourceRows, reportEntries, previous, state = ARKANSAS }) {
+  const { minimums } = state;
   const { tornadoes, counties, places } = dataset;
   const populated = places.filter((place) => place.pop !== null).length;
   const checks = {
     [`SPC has only ${sourceRows.spc} rows`]: sourceRows.spc >= SANITY.spcRows,
     [`NCEI has only ${sourceRows.ncei} rows`]: sourceRows.ncei >= SANITY.nceiRows,
-    [`only ${sourceRows.surveys} damage-survey lines`]: sourceRows.surveys >= SANITY.surveyLines,
-    [`only ${sourceRows.stormReports} storm reports this year`]: sourceRows.stormReports >= SANITY.stormReports,
-    [`${counties.length} counties, expected ${SANITY.counties}`]: counties.length === SANITY.counties,
-    [`only ${places.length} places`]: places.length >= SANITY.places,
+    [`only ${sourceRows.surveys} damage-survey lines`]: sourceRows.surveys >= minimums.surveyLines,
+    [`only ${sourceRows.stormReports} storm reports this year`]: sourceRows.stormReports >= minimums.stormReports,
+    [`${counties.length} counties, expected ${minimums.counties}`]: counties.length === minimums.counties,
+    [`only ${places.length} places`]: places.length >= minimums.places,
     [`only ${populated} places have a population`]: populated >= places.length * SANITY.placesWithPopulation,
-    [`only ${tornadoes.length} tornadoes`]: tornadoes.length >= SANITY.tornadoes,
+    [`only ${tornadoes.length} tornadoes`]: tornadoes.length >= minimums.tornadoes,
   };
   return [
     ...Object.entries(checks).filter(([, passed]) => !passed).map(([problem]) => problem),
     ...(previous ? lossProblems(dataset, inWindow(previous.tornadoes, dataset.window)) : []),
     ...reportEntries.filter((entry) => entry.kind === 'rejected-row' && entry.blocking)
-      .map((entry) => `rejected Arkansas or unreadable row: ${entry.source} ${entry.id}: ${entry.reason}`),
+      .map((entry) => `rejected ${state.name} or unreadable row: ${entry.source} ${entry.id}: ${entry.reason}`),
   ];
 }

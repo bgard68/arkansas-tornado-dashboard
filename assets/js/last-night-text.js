@@ -53,9 +53,9 @@
     return 'Ratings and paths are preliminary.';
   }
 
-  const warningSentence = (count) => (count === 0
-    ? 'No tornado warning touched Arkansas.'
-    : `${Core.plural(count, 'tornado warning')} touched Arkansas. A warned area is not a confirmed path.`);
+  const warningSentence = (count, stateName) => (count === 0
+    ? `No tornado warning touched ${stateName}.`
+    : `${Core.plural(count, 'tornado warning')} touched ${stateName}. A warned area is not a confirmed path.`);
 
   const describeWarning = (warning, index) => ({
     counties: index.labels(warning.counties).join(', '),
@@ -67,7 +67,7 @@
     title: [
       REPORT_TYPES[report.type] ?? sentenceCase(report.type),
       report.place,
-      report.county ? `${report.county} County` : null,
+      report.county ? Core.countyLabel(report.county) : null,
     ].filter(Boolean).join(', '),
     time: Core.formatInstantCst(report.time),
     remark: report.remark ?? '',
@@ -77,14 +77,15 @@
   function describeLastNight(night, tornadoes, index, now) {
     const count = night.confirmedTornadoes;
     const confirmed = count === 0 ? [] : lastNightTornadoes(tornadoes, night);
+    const { name } = Core.shownState();
     return {
       title: cardTitle(night.nightOf, now),
       headline: count === 0
-        ? 'No confirmed Arkansas tornado'
-        : Core.plural(count, 'confirmed Arkansas tornado', 'confirmed Arkansas tornadoes'),
+        ? `No confirmed ${name} tornado`
+        : Core.plural(count, `confirmed ${name} tornado`, `confirmed ${name} tornadoes`),
       sentences: [
         `As of ${Core.formatInstantCst(night.checkedAt)}. ${surveySentence(count, confirmed.length)}`,
-        warningSentence(night.warnings.length),
+        warningSentence(night.warnings.length, name),
       ],
       confirmed,
       warnings: [...night.warnings]

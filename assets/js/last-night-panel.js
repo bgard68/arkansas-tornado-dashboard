@@ -13,11 +13,12 @@
 
   function warningDetails(warnings, reports) {
     if (warnings.length + reports.length === 0) return null;
+    const { name, area } = Core.shownState();
     return el('details', {},
       el('summary', {}, `Warnings and storm reports (${Core.formatNumber(warnings.length + reports.length)})`),
       el('div', { class: 'night-details', tabindex: 0, role: 'region', 'aria-label': 'Warnings and storm reports' },
-        section('Counties under a tornado warning', warnings.map(({ counties, times, basis }) => listItem(counties, times, basis))),
-        section('Storm reports in Arkansas', reports.map(({ title, time, remark }) => listItem(title, time, remark)))));
+        section(`${area.Many} under a tornado warning`, warnings.map(({ counties, times, basis }) => listItem(counties, times, basis))),
+        section(`Storm reports in ${name}`, reports.map(({ title, time, remark }) => listItem(title, time, remark)))));
   }
 
   /** `night`, `tornadoes`, `index` and `now` are what the wording is built from. */

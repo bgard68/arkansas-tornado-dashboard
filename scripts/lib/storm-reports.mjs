@@ -26,7 +26,7 @@ export function tracksWithoutReport(reports, tornadoes, buildReport) {
   for (const tornado of tornadoes) {
     if (tornadoReports.some((report) => describesTrack(report, tornado))) continue;
     buildReport.add('track-without-report', {
-      source: tornado.source, id: tornado.sourceId, reason: 'no tornado storm report from Arkansas near this track',
+      source: tornado.source, id: tornado.sourceId, reason: 'no tornado storm report from the state near this track',
       ...epochToCst(tornado.epoch), startState: tornado.startState,
     });
   }

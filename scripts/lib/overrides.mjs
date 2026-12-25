@@ -174,7 +174,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function applyRow(tornado, row, report) {
   if (!same(tornado[row.field], row.sourceValue)) {
     throw new Error(`${row.id}: ${row.field} is now ${JSON.stringify(tornado[row.field])}, `
-      + 'not the value reviewed in scripts/lib/overrides.mjs; review that row again');
+      + 'not the value reviewed in the tables of corrections in scripts/lib; review that row again');
   }
   report.add(same(row.sourceValue, row.value) ? 'kept-after-review' : 'overridden', {
     source: tornado.source, id: tornado.sourceId, reason: row.evidence,

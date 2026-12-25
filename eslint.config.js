@@ -5,7 +5,6 @@ import globals from "globals";
 // tests/repo/architecture.test.mjs fails if a pure file is missing from this list.
 export const PURE_PAGE_MODULES = [
   "assets/js/aggregate.js",
-  "assets/js/arkansas-share.js",
   "assets/js/core.js",
   "assets/js/filtering.js",
   "assets/js/geo.js",
@@ -14,6 +13,8 @@ export const PURE_PAGE_MODULES = [
   "assets/js/places.js",
   "assets/js/scope-text.js",
   "assets/js/sorting.js",
+  "assets/js/state-share.js",
+  "assets/js/states.js",
   "assets/js/validate.js",
 ];
 
@@ -52,7 +53,7 @@ const NO_CORE_WRITES = [
 export default [
   {
     // Only code nobody edits by hand: third-party, installed, cached, generated.
-    ignores: ["vendor/", "node_modules/", ".cache/", "_site/", "data/tornado-data.js"],
+    ignores: ["vendor/", "node_modules/", ".cache/", "_site/", "data/tornado-data.js", "assets/data/"],
   },
   js.configs.recommended,
   {

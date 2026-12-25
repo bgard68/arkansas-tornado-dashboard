@@ -14,7 +14,7 @@
       key, label, numeric: true, value: (tornado) => tornado[key] || null, content: (tornado) => format(tornado[key]),
     });
     const casualtyColumn = (key, label) => {
-      const count = (tornado) => Core.inArkansas(tornado)[key];
+      const count = (tornado) => Core.inState(tornado)[key];
       return { key, label, numeric: true, value: count, content: (tornado) => Core.formatNumber(count(tornado)) };
     };
     return [
@@ -27,7 +27,7 @@
       },
       { key: 'ef', label: 'Rating', value: ({ ef }) => (ef === Core.UNKNOWN_EF ? null : ef), content: UI.ratingMark },
       casualtyColumn('fat', 'Deaths'),
-      { key: 'counties', label: 'Counties', value: (tornado) => countyNames(tornado) || null, content: countyNames },
+      { key: 'counties', label: Core.shownState().area.Many, value: (tornado) => countyNames(tornado) || null, content: countyNames },
       casualtyColumn('inj', 'Injuries'),
       {
         key: 'cities',

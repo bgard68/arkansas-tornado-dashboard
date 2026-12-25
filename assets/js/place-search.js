@@ -1,8 +1,14 @@
 // The county and city search box: an ARIA combobox with a list of matches.
 (() => {
   'use strict';
+  const Core = globalThis.TornadoCore;
   const UI = (globalThis.TornadoUI ??= {});
   const { el } = UI;
+
+  function noMatchText() {
+    const { name, area } = Core.shownState();
+    return `No ${name} ${area.one} or city matches`;
+  }
 
   /** `input` is the combobox, `list` its listbox; `search(text)` returns place entries. */
   function initPlaceSearch({ input, list, search, onSelectPlace }) {
@@ -42,7 +48,7 @@
     function open() {
       matches = search(input.value);
       list.replaceChildren(...(matches.length > 0 ? matches.map(optionNode)
-        : [el('li', { class: 'no-match', role: 'option', 'aria-disabled': 'true' }, 'No Arkansas county or city matches')]));
+        : [el('li', { class: 'no-match', role: 'option', 'aria-disabled': 'true' }, noMatchText())]));
       list.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       setActive(input.value.trim() !== '' && matches.length > 0 ? 0 : -1);

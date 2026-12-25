@@ -154,6 +154,11 @@ test("limits file size, with room only for the generated data file", () => {
   assert.deepEqual(rulesFor("notes.txt", twoMegabytes), ["file-too-large"]);
   assert.deepEqual(rulesFor("data/tornado-data.js", twoMegabytes), []);
   assert.deepEqual(rulesFor("data/tornado-data.js", twoMegabytes.repeat(3)), ["file-too-large"]);
+  assert.deepEqual(rulesFor("assets/data/tornado-data-ok.js", twoMegabytes), []);
+  assert.deepEqual(rulesFor("assets/data/tornado-data-ok.js", twoMegabytes.repeat(3)), ["file-too-large"]);
+  assert.deepEqual(rulesFor("assets/data/tornado-data-tx.js", twoMegabytes.repeat(3)), []);
+  assert.deepEqual(rulesFor("assets/data/tornado-data-tx.js", twoMegabytes.repeat(5)), ["file-too-large"]);
+  assert.deepEqual(rulesFor("assets/data/tornado-data-zz.js", twoMegabytes), ["file-too-large"]);
 });
 
 test("rejects links, submodules and hooks that would not run", () => {

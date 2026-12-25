@@ -52,6 +52,24 @@
     pointInRing(point, outer) && !holes.some((hole) => pointInRing(point, hole))
   ));
 
+  /** The smallest [south, west, north, east] around the outer rings. */
+  function boundingBox(polygons) {
+    let [south, west, north, east] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [outer] of polygons) {
+      for (const [lat, lon] of outer) {
+        south = Math.min(south, lat);
+        west = Math.min(west, lon);
+        north = Math.max(north, lat);
+        east = Math.max(east, lon);
+      }
+    }
+    return [south, west, north, east];
+  }
+
+  /** A quick test before the exact one, which has to walk along the whole outline. */
+  const pointInBounds = ([lat, lon], [south, west, north, east]) => (
+    lat >= south && lat <= north && lon >= west && lon <= east);
+
   // Screen boxes are { left, right, top, bottom } in pixels.
   const boxesOverlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const boxInside = (inner, outer) => inner.left >= outer.left && inner.right <= outer.right
@@ -72,5 +90,7 @@
   /** The same for a path of one or more points. */
   const pathMeetsBox = (points, box) => points.some((point, i) => segmentMeetsBox(points[Math.max(0, i - 1)], point, box));
 
-  Object.assign(Core, { distanceToPathMiles, pointInPolygons, boxesOverlap, boxInside, pathMeetsBox });
+  Object.assign(Core, {
+    distanceToPathMiles, pointInPolygons, boundingBox, pointInBounds, boxesOverlap, boxInside, pathMeetsBox,
+  });
 })();

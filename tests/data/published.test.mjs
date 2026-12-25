@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import '../../assets/js/core.js';
+import '../../assets/js/states.js';
 import '../../assets/js/validate.js';
 import { distanceMiles, roundPath } from '../../scripts/lib/geometry.mjs';
 import { OVERRIDES } from '../../scripts/lib/overrides.mjs';

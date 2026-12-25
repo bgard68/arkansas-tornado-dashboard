@@ -5,10 +5,10 @@
   const UI = (globalThis.TornadoUI ??= {});
   const { el } = UI;
 
-  const describe = (row) => [
+  const describe = (row, stateName) => [
     Core.plural(row.count, 'tornado', 'tornadoes'),
     `${Core.formatNumber(row.strong)} rated EF2 or stronger`,
-    `${Core.plural(row.deaths, 'death')}, ${Core.plural(row.injuries, 'injury', 'injuries')} in Arkansas`,
+    `${Core.plural(row.deaths, 'death')}, ${Core.plural(row.injuries, 'injury', 'injuries')} in ${stateName}`,
   ];
 
   /**
@@ -16,17 +16,18 @@
    * `isPartial` says whether its count is not final.
    */
   function chartModel({ label, heading, rows, nameOf, tickOf, isPartial = () => false }) {
+    const { name } = Core.shownState();
     const cells = (row) => [row.count, row.strong, row.deaths, row.injuries].map(Core.formatNumber);
     return {
       label,
       rows: rows.map((row) => ({
         value: row.count,
         title: isPartial(row) ? `${nameOf(row)}, preliminary` : nameOf(row),
-        lines: describe(row),
+        lines: describe(row, name),
         tick: (every) => tickOf(row, every),
         partial: isPartial(row),
       })),
-      table: UI.simpleTable(label, [heading, 'Tornadoes', 'EF2+', 'Deaths in Arkansas', 'Injuries in Arkansas'],
+      table: UI.simpleTable(label, [heading, 'Tornadoes', 'EF2+', `Deaths in ${name}`, `Injuries in ${name}`],
         rows.map((row) => [isPartial(row) ? `${nameOf(row)}*` : nameOf(row), ...cells(row)])),
     };
   }

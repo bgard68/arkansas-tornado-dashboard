@@ -1,11 +1,30 @@
-// Tornadoes listed twice: exact repeats are dropped, likely split records are only reported.
+// Tornadoes listed twice. SPC's repeats stay, with a note, because SPC counts each of them and
+// accounts show that some are separate tornadoes. Other exact repeats are dropped, and likely
+// split records are only reported.
 import { MATCH } from './config.mjs';
 
-/** Keeps the first of any records with the same time and path. */
+const placeInTime = ({ date, time, path }) => JSON.stringify([date, time, path]);
+
+/** Marks SPC's records that have the same time and path as another one. */
+export function noteRepeats(tornadoes, report) {
+  const groups = Map.groupBy(tornadoes, placeInTime);
+  return tornadoes.map((tornado) => {
+    const group = groups.get(placeInTime(tornado));
+    if (group.length === 1) return tornado;
+    report.add('repeat-kept', {
+      source: tornado.source, id: tornado.sourceId, reason: 'same time and path as another record; kept', records: group.map(({ id }) => id),
+    });
+    const note = `SPC lists ${group.length} tornadoes with this same time and location. They may be separate tornadoes or one listed more than once.`;
+    return { ...tornado, isRepeat: true, notes: [...(tornado.notes ?? []), note] };
+  });
+}
+
+/** Keeps the first of any records with the same time and path, unless they are marked repeats. */
 export function dropDuplicates(tornadoes, report) {
   const seen = new Map();
   return tornadoes.filter((tornado) => {
-    const key = JSON.stringify([tornado.date, tornado.time, tornado.path]);
+    if (tornado.isRepeat) return true;
+    const key = placeInTime(tornado);
     const first = seen.get(key);
     if (!first) {
       seen.set(key, tornado);

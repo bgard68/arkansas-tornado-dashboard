@@ -36,16 +36,16 @@
   function unsplitItem(tornado, index) {
     const where = index.labels(tornado.cities.length > 0 ? tornado.cities : tornado.counties).join(', ');
     return el('li', {}, `${where}, ${Core.formatDate(tornado.date)}: ${Core.plural(tornado.inj, 'injury', 'injuries')} and ${
-      Core.plural(tornado.fat, 'death')} on the whole track, with no Arkansas-only split.`);
+      Core.plural(tornado.fat, 'death')} on the whole track, with no ${Core.shownState().name}-only split.`);
   }
 
   function showSources(container, { sources, generatedAt, lastNight, tornadoes }, index) {
-    const unsplit = tornadoes.filter(Core.lacksArkansasSplit);
+    const unsplit = tornadoes.filter(Core.lacksStateSplit);
     container.replaceChildren(
       el('p', {}, `Data built ${Core.formatInstantCst(generatedAt)}. Last night checked ${Core.formatInstantCst(lastNight.checkedAt)}.`),
       el('ul', {}, sources.map(sourceItem)),
       ...(unsplit.length === 0 ? [] : [
-        el('p', {}, 'These state-line tornadoes count in full in the Arkansas totals:'),
+        el('p', {}, `These state-line tornadoes count in full in the ${Core.shownState().name} totals:`),
         el('ul', {}, unsplit.map((tornado) => unsplitItem(tornado, index))),
       ]),
     );

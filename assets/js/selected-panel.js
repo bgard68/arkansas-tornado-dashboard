@@ -5,12 +5,12 @@
   const UI = (globalThis.TornadoUI ??= {});
   const { el, button } = UI;
 
-  const LINE_ORIGIN = {
+  const lineOrigins = (area) => ({
     survey: 'Surveyed damage line.',
-    segments: 'Straight lines between the points recorded for each county; the real track may curve.',
+    segments: `Straight lines between the points recorded for each ${area.one}; the real track may curve.`,
     line: 'Straight line between recorded points; the real track may curve.',
     point: 'Only one location recorded.',
-  };
+  });
 
   const factRow = (term, value) => [el('dt', {}, term), el('dd', {}, value)];
 
@@ -32,28 +32,29 @@
 
   function tornadoDetails(tornado, { index, sources }) {
     const share = (field, format) => Core.describeShare(tornado, field, format);
-    const hasSplit = tornado.multiState && !Core.lacksArkansasSplit(tornado);
-    const arkansas = Core.inArkansas(tornado);
-    const splitDetail = (field) => (arkansas[field] === tornado[field] ? null : share(field, Core.formatNumber));
+    const { name, area } = Core.shownState();
+    const hasSplit = tornado.multiState && !Core.lacksStateSplit(tornado);
+    const inState = Core.inState(tornado);
+    const splitDetail = (field) => (inState[field] === tornado[field] ? null : share(field, Core.formatNumber));
     const notes = recordNotes(tornado);
     return [
       el('p', {}, UI.tornadoTime(tornado), ' ', tornado.prelim ? UI.tag('Preliminary') : null),
       tornado.locationConflict ? el('p', { class: 'record-warning' },
         'The mapped location is unreliable.') : null,
       el('dl', { class: 'casualties' },
-        casualties('Deaths', arkansas.fat, splitDetail('fat')), casualties('Injuries', arkansas.inj, splitDetail('inj'))),
-      Core.lacksArkansasSplit(tornado)
-        ? el('p', { class: 'note' }, 'All figures are for the whole track. The source gives no Arkansas split.') : null,
+        casualties('Deaths', inState.fat, splitDetail('fat')), casualties('Injuries', inState.inj, splitDetail('inj'))),
+      Core.lacksStateSplit(tornado)
+        ? el('p', { class: 'note' }, `All figures are for the whole track. The source gives no ${name} split.`) : null,
       el('dl', { class: 'facts' },
         hasSplit ? factRow('Rating', share('ef', (ef) => Core.ratingLabel(ef, tornado.date))) : null,
         factRow('Length', share('lenMi', Core.formatLength)),
         factRow('Width', share('widYd', Core.formatWidth)),
-        factRow('Counties', tornado.counties.length === 0 ? 'None recorded' : index.labels(tornado.counties).join(', ')),
+        factRow(area.Many, tornado.counties.length === 0 ? 'None recorded' : index.labels(tornado.counties).join(', ')),
         factRow('Cities listed', cityText(tornado, index))),
       notes.length === 0 ? null : el('section', { class: 'record-notes' },
         el('h4', {}, 'About this record'), el('ul', {}, notes.map((text) => el('li', {}, text)))),
       el('p', { class: 'provenance' }, 'Source: ', sourceLink(sources.find(({ id }) => id === tornado.source)),
-        '. ', LINE_ORIGIN[tornado.geom]),
+        '. ', lineOrigins(area)[tornado.geom]),
     ].filter(Boolean);
   }
 

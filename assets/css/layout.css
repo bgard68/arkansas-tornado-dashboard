@@ -16,7 +16,7 @@ main {
 }
 
 .top-bar h1 {
-  flex: 1;
+  flex: 1 0 100%;
   font-size: 15px;
   line-height: 20px;
 }
@@ -142,6 +142,17 @@ main {
   background: var(--surface);
 }
 
+.state-loading {
+  margin: 24px auto;
+  padding: var(--card-padding);
+  text-align: center;
+}
+
+/* Set by theme.js and cleared by state-words.js, once the page names the right state. */
+[data-state-pending] :is(.top-bar h1, #dashboard) {
+  visibility: hidden;
+}
+
 .page-message ul {
   padding-left: 20px;
 }
@@ -152,6 +163,10 @@ main {
 }
 
 @media (min-width: 600px) {
+  .top-bar h1 {
+    flex: 1;
+  }
+
   .freshness {
     order: 0;
     width: auto;

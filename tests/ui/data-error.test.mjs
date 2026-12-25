@@ -12,6 +12,8 @@ function getElementById(id) {
 const root = { dataset: {} };
 const saved = new Map([['arkansas-tornado-theme', 'light']]);
 globalThis.document = { ...fakeDocument, getElementById, documentElement: root };
+globalThis.location = { search: '' };
+globalThis.addEventListener = () => {};
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 Object.defineProperty(globalThis, 'localStorage', {
   configurable: true, value: { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) },
@@ -20,6 +22,9 @@ globalThis.TORNADO_DATA = {};
 await import('../../assets/js/theme.js');
 await import('../../assets/js/dom.js');
 await import('../../assets/js/panel-guard.js');
+await import('../../assets/js/state-words.js');
+await import('../../assets/js/state-picker.js');
+await import('../../assets/js/state-data.js');
 
 test('the error screen shows the saved colors in the menu, and changing them works', async (t) => {
   t.mock.method(console, 'error', () => {}); // the page logs the damaged data on purpose
