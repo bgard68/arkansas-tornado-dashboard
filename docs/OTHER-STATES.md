@@ -43,15 +43,21 @@ These follow [`scripts/lib/neighbour-overrides.mjs`](../scripts/lib/neighbour-ov
 | Mississippi, 2026-06-18, NCEI 1350451 and 1351023 | Count and county | 2 tornadoes, in Greene and in Stone | 1, in Stone | Same time, path and text. The coordinates, the NWS survey and the roads in the text are in Stone County. |
 | Mississippi, 2026-03-11, NCEI 1321489 and 1323856 | Count | 2 tornadoes | 1 | Same time, path, figures and text. |
 | Mississippi, 2026-04-25, NCEI 1330654 and 1351318 | Count | 2 tornadoes | 1 | Same time, path and roads; lengths of 2.62 and 2.63 miles. |
+| Mississippi, 2020-04-23, SPC 2004230204-01 | County | Pike | Amite | NCEI 887009 and survey 2391576 put this part of the track in Amite County. SPC 2004230220-01 has the Pike County part. |
 | Missouri, 1984-10-16, SPC 839 | County | Code 677, which does not exist | Greene | NCEI's coordinates for that part are in Greene County (077). |
 | Missouri, 2006-03-12, SPC 122 and 129 | County | Hickory listed with 129 | Hickory listed with 122 | Hickory is about 50 miles from 129. NCEI 5493708 continues 122 there. |
+| Missouri, 2026-04-17, NCEI 1329359 | Time | 19:46 | 18:46 | Survey 2638774 and storm reports. With this time, the survey's line is used too. |
+| Missouri, 2026-04-17, NCEI 1329360 | Time | 19:59 | 18:59 | Survey 2633598 and a storm report. With this time, the survey's line is used too. |
 | Oklahoma, 1984-04-26, SPC 200 | Time zone | Unknown | CST | NCEI gives the same time as CST. |
 | Tennessee, 2002-11-09, SPC 904 | Time, start, path | As in SPC's main row | As in the Arkansas file | See [the Arkansas corrections](DATA.md). |
 | Tennessee, 1997-01-24, SPC 50 and 58 | County, injuries, width | Swapped | Wilson, 0, 440 yd for 50; Bedford, 3, 400 yd for 58 | NCEI 5589119 and 5589731. |
+| Tennessee, 2009-04-10, SPC 0904100959-01 | County | Humphreys | Humphreys and Houston | NCEI 164738 says that it lifted in Houston County, where the recorded end is. |
+| Tennessee, 2026-08-01, NCEI 1374933 and 1348506 | Length | 2.01 miles, two rows that overlap | 1.77 miles | Survey 2758864 gives 1.77 miles for the whole track. |
 | Texas, 1980-05-28, SPC 324 | County | Hale | Hansford | NCEI names Hansford, where the position is. |
 | Texas, 1982-05-11, SPC 271 | Time zone | Unknown | CST | It fits SPC's numbering, which is in time order. NCEI does not know the zone either. |
 | Texas, 2006-12-29, SPC 1092 and 1093 | Position | Swapped | As in NCEI | NCEI 7136 and 7688. |
 | Texas, 2008-06-20, SPC 0806201421-01 | County | Walker | Waller | NCEI's text says one mile east of Monaville, which is in Waller County. |
+| Texas, 2026-05-01, NCEI 1332219 | Path | One point | The survey's line | Survey 2667172 has the same time, length and text, about a mile from NCEI's point. |
 
 ## Reviewed surveys
 
@@ -62,5 +68,14 @@ These follow [`scripts/lib/neighbour-overrides.mjs`](../scripts/lib/neighbour-ov
 `npm run build:data -- --state TX --refresh` downloads the sources again and rebuilds one state. Only the repository owner may publish the result. The same checks stop a refresh, with minimums for each state in [`scripts/lib/states.mjs`](../scripts/lib/states.mjs). The report is saved as `.cache/build-report-TX.json`.
 
 Refresh all seven files together, at the yearly rollover and at any other time, so that a tornado that crossed a state line has the same record in each and all files are about the same dates and night. Otherwise the tests can fail, because the page for all states could not join them.
+
+No check finds these four kinds of error. Look for them before publishing a refresh:
+
+- A survey in the report as `survey-not-listed` that lies on a listed tornado but has another time. If they are whole hours apart, one clock is probably wrong. The same goes for a matched survey whose time is listed under `survey-differs`.
+- A tornado of the current year that NCEI gives as one point with a length of a mile or more.
+- A tornado drawn as a straight line that ends in a county it does not list. Read NCEI's account of it.
+- Rows of NCEI that were joined although both begin in the same place. Their lengths add up to too much.
+
+Then follow [the review record](REVIEWS.md#the-six-corrections-of-december-25): two sources that agree, a row with evidence and a note, and the owner's approval.
 
 At the yearly rollover, remove all rows from `surveyed-tornadoes.mjs` first: SPC then decides about that year.

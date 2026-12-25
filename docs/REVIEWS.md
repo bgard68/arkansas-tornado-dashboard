@@ -13,6 +13,7 @@ The rules for the data are in [DATA.md](DATA.md) and [OTHER-STATES.md](OTHER-STA
 - [The page: findings](#the-page-findings)
 - [Not fixed](#not-fixed)
 - [Never tested](#never-tested)
+- [The six corrections of December 25](#the-six-corrections-of-december-25)
 
 ## Who reviewed what
 
@@ -134,18 +135,18 @@ The data scientist suggested two more lines in the build report: wind records of
 | 2026 tornadoes were split at county lines, merged with a neighbor or filed twice, mostly in Mississippi and Louisiana | State data checkers, data scientist | Rows up to half a mile apart are joined, two tornadoes were kept apart, and three double filings count once |
 | One tornado had different figures in the Arkansas and Tennessee files | Data scientist, architect | Both use the reviewed version, and a test compares all border tornadoes |
 | 24 surveyed tornadoes of 2026 were missing, 21 of them in Missouri | State data checkers, data scientist | Added from a reviewed list (owner). Seven similar surveys were already listed tornadoes and stayed out |
-| Listed tornadoes in the six other states lacked a county | State data checkers | Corrected where a survey line that fits, or NCEI, proves it. Of 25 cases rechecked for this record, 14 are fixed. The other 11 are below |
+| Listed tornadoes in the six other states lacked a county | State data checkers | Corrected where a survey line that fits, or NCEI, proves it. Of 25 cases rechecked for this record, 16 are fixed. The other nine are below |
+| Six tornadoes in Mississippi, Missouri, Tennessee and Texas had a wrong county, time, place or length | State data checkers, data scientist, architect, DevSecOps | Corrected (owner). See [the six corrections](#the-six-corrections-of-december-25) |
 
 ### Not fixed, and why
 
 | Finding | Found by | Reason |
 |---|---|---|
-| **A known error:** the EF2 of April 23, 2020 in Mississippi (SPC 2004230204-01) is listed only in Pike County. Most of its track is in Amite County | State data checkers, data scientist | Confirmed while this record was written: NCEI 887009 and survey 2391576 both name Amite. The survey does not match, because it covers two SPC records in one line. Correcting it needs the owner's approval |
-| Three tornadoes may lack a county that NCEI's account names: Ray, Missouri (November 27, 2005, SPC 550), Live Oak, Texas (July 20, 2005, SPC 1043) and Houston, Tennessee (April 10, 2009, SPC 0904100959-01) | State data checkers, data scientist | Only a straight line is drawn, which never adds a county. SPC lists the Ray and Live Oak parts as tornadoes of their own |
+| **A known error:** the EF1 of October 9, 2009 in Tennessee (SPC 0910091312-01) is listed only in Robertson County. NCEI 192715 says that it continued into Davidson County, where the recorded end is | Search made for the six corrections | Found after the owner had approved the six. Correcting it needs a separate approval |
+| **A known error:** the EF1 of May 26, 2026 in Guadalupe County, Texas (NCEI 1340662) is shown at 09:20. It happened at 21:20 | Search made for the six corrections | As above. NCEI's own text says "late night hours", survey 2687581 gives 21:20, and NCEI's wind record 1340774 puts the storm there at 21:25 |
+| Two tornadoes may lack a county that NCEI's account names: Ray, Missouri (November 27, 2005, SPC 550) and Live Oak, Texas (July 20, 2005, SPC 1043) | State data checkers, data scientist | Only a straight line is drawn, which never adds a county. SPC lists the Ray and Live Oak parts as tornadoes of their own |
 | Seven more of the 25 cases | State data checkers | They rest only on a straight line, or on a survey that does not fit the record |
-| Missouri, April 17, 2026: NCEI 1329359 and 1329360 are probably one hour late | Data scientist | Surveys and storm reports agree on the earlier time. Correcting it needs the owner's approval |
-| Texas, May 1, 2026: NCEI 1332219 is drawn about one mile off | Data scientist | As above |
-| Tennessee, August 1, 2026: NCEI 1374933 doubles back for about a quarter mile | Architect, DevSecOps | Two survey lines overlap. The recorded length may count that piece twice; the counties are right |
+| Through 2025, many unlisted surveys lie on a listed tornado but have another time, often by a whole number of hours | Search made for the six corrections | Not read one by one. SPC's time is kept, and it is not known which clock is wrong |
 | Up to 222 tornadoes through 2025 in the six other states are only in NCEI, and more are only in surveys | State data checkers | SPC is the list of record. Some are the same tornado under another date or place |
 | Some tornadoes may be listed twice, and SPC may have merged a few, such as in Oklahoma in 1999 | State data checkers | The sources do not prove it. Look-alikes are kept and have a note |
 | City hits in the six other states were not compared with written accounts | Known from the start | Only Arkansas got that review. The README and OTHER-STATES.md say so |
@@ -216,3 +217,53 @@ These are about the code and the page. They were judged optional: none of them s
 - A slow connection.
 - Tornadoes that SPC, NCEI and the surveys all lack.
 - Cities in Arkansas before 1993 against a written account, because NCEI has none for those years.
+
+## The six corrections of December 25
+
+The owner approved these six corrections on December 25, 2026. They changed six records and nothing else. No count of tornadoes, deaths or injuries changed.
+
+### What was wrong, how it was found and how it was fixed
+
+| Tornado | The issue | How it was found | How it was fixed |
+|---|---|---|---|
+| Mississippi, April 23, 2020, SPC 2004230204-01 (EF2) | It was listed in Pike County. This part of the track is in Amite County | A state data checker compared SPC's county with NCEI's. NCEI 887009 and survey 2391576 both name Amite | The county is now Amite. The rest of the track, SPC 2004230220-01, stays in Pike |
+| Missouri, April 17, 2026, NCEI 1329359 (EF1) | It was an hour late: 19:46 | The data scientist compared it with survey 2638774 and the storm reports, which agree on 18:46 | The time is now 18:46. The survey then matched, so its line replaced the straight one |
+| Missouri, April 17, 2026, NCEI 1329360 (EF0) | It was an hour late: 19:59 | The same comparison, with survey 2633598 and a storm report | The time is now 18:59, with the survey's line |
+| Texas, May 1, 2026, NCEI 1332219 (EF1) | It was drawn as one point, about a mile from the track | The data scientist compared it with survey 2667172, which has the same time, length and text | The survey's line is used |
+| Tennessee, August 1, 2026, NCEI 1374933 (EF0) | The path ran back over its first quarter mile, and the length was 2.01 miles instead of 1.77 | The architect and DevSecOps saw the path turn back. NCEI's two county rows overlap, and so do the two surveys | Two surveys that start in the same place are no longer joined. The length is the survey's |
+| Tennessee, April 10, 2009, SPC 0904100959-01 (EF1) | Houston County was missing | A state data checker found it in NCEI 164738, which says that the tornado lifted there | Houston was added to Humphreys |
+
+### How each correction was checked
+
+1. The evidence was read in the original files of NCEI, the surveys and the storm reports.
+2. The build was run before the change, to show that it reproduces the published files.
+3. The build was run after the change, and every record of all seven files was compared. The files for Arkansas, Louisiana and Oklahoma are the same to the byte.
+4. The new test for the Tennessee path failed before the fix and passes with it.
+
+One existing test counts how many counties are listed in Tennessee. It went from 1,385 to 1,386 because of Houston (owner).
+
+### Were there more?
+
+All seven files were searched for the same kinds of error:
+
+- **Paths that run back:** no other track is counted twice. Sixteen more touch an earlier point or turn sharply. Twelve are single surveys drawn that way, three have a step of up to 0.2 mile where two surveys meet, and one, from 1986, follows the positions in SPC's county rows.
+- **Points with a length of a mile or more in 2026:** no others.
+- **A survey in 2026 with another time than its listed tornado:** five tornadoes use the line of such a survey. NCEI's time or date fits its own text for four of them. The fifth, in Texas on May 26, is 12 hours early. It is [not fixed](#not-fixed-and-why) yet.
+- **Missing counties that NCEI's account names:** one more that was not known, the Tennessee tornado of October 9, 2009. It is [not fixed](#not-fixed-and-why) yet. This search covered straight lines since 1993 whose end or start is in an unlisted county, and only accounts that write the county's name.
+
+### How to prevent it
+
+**What now happens by itself:**
+
+- The build stops when a source changes a value that was corrected, so that a person looks at it again.
+- Tests check that each correction is in the published file, with its note.
+- Two surveys that start within 0.01 mile of each other are never joined, and a test covers this.
+
+**What still needs a person:** no check finds a wrong hour, a misplaced point, a missing county or overlapping rows in new data. They look like valid records. The steps to look for them before publishing are in [OTHER-STATES.md](OTHER-STATES.md#refresh).
+
+**Before any correction:**
+
+1. Have two sources that agree against the listed value, or NCEI's own account and the recorded position.
+2. Add a row with the original value, the evidence and a note for readers. Never edit a data file by hand.
+3. Get the owner's approval for that record.
+4. Rebuild all seven files and compare every record. Only the approved ones may change.
