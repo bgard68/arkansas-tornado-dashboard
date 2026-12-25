@@ -27,12 +27,12 @@
 
   function cityText(tornado, index) {
     if (tornado.locationConflict) return 'Not determined';
-    return tornado.cities.length === 0 ? 'None' : index.labels(tornado.cities).join(', ');
+    return tornado.cities.length === 0 ? 'None' : Core.joinLabels(index.labels(tornado.cities));
   }
 
   function tornadoDetails(tornado, { index, sources }) {
     const share = (field, format) => Core.describeShare(tornado, field, format);
-    const { name, area } = Core.shownState();
+    const { area } = Core.shownState();
     const hasSplit = tornado.multiState && !Core.lacksStateSplit(tornado);
     const inState = Core.inState(tornado);
     const splitDetail = (field) => (inState[field] === tornado[field] ? null : share(field, Core.formatNumber));
@@ -44,12 +44,12 @@
       el('dl', { class: 'casualties' },
         casualties('Deaths', inState.fat, splitDetail('fat')), casualties('Injuries', inState.inj, splitDetail('inj'))),
       Core.lacksStateSplit(tornado)
-        ? el('p', { class: 'note' }, `All figures are for the whole track. The source gives no ${name} split.`) : null,
+        ? el('p', { class: 'note' }, `All figures are for the whole track. The source gives no ${Core.splitName()}.`) : null,
       el('dl', { class: 'facts' },
         hasSplit ? factRow('Rating', share('ef', (ef) => Core.ratingLabel(ef, tornado.date))) : null,
         factRow('Length', share('lenMi', Core.formatLength)),
         factRow('Width', share('widYd', Core.formatWidth)),
-        factRow(area.Many, tornado.counties.length === 0 ? 'None recorded' : index.labels(tornado.counties).join(', ')),
+        factRow(area.Many, tornado.counties.length === 0 ? 'None recorded' : Core.joinLabels(index.labels(tornado.counties))),
         factRow('Cities listed', cityText(tornado, index))),
       notes.length === 0 ? null : el('section', { class: 'record-notes' },
         el('h4', {}, 'About this record'), el('ul', {}, notes.map((text) => el('li', {}, text)))),

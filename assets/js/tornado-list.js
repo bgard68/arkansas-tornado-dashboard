@@ -7,8 +7,8 @@
   const hasNote = ({ notes = [], locationConflict = false }) => notes.length > 0 || locationConflict;
 
   function columnsFor(index) {
-    const names = (ids) => index.labels(ids).join(', ');
-    const countyNames = ({ counties }) => index.labels(counties).map(Core.shortCountyName).join(', ');
+    const names = (ids) => Core.joinLabels(index.labels(ids));
+    const countyNames = ({ counties }) => Core.joinLabels(index.labels(counties).map(Core.shortCountyName));
     // A size of zero or null was never recorded, so those rows sort last.
     const sizeColumn = (key, label, format) => ({
       key, label, numeric: true, value: (tornado) => tornado[key] || null, content: (tornado) => format(tornado[key]),

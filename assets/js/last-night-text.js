@@ -58,33 +58,41 @@
     : `${Core.plural(count, 'tornado warning')} touched ${stateName}. A warned area is not a confirmed path.`);
 
   const describeWarning = (warning, index) => ({
-    counties: index.labels(warning.counties).join(', '),
+    counties: Core.joinLabels(index.labels(warning.counties)),
     times: Core.formatRangeCst(warning.issued, warning.expires),
     basis: `${sentenceCase(warning.basis)}, ${Core.officeName(warning.office)}`,
   });
+
+  // Only all-states.js adds a state; in one state's file every report is from there.
+  const reportState = ({ state }) => Core.STATES.find(({ code }) => code === state);
 
   const describeReport = (report) => ({
     title: [
       REPORT_TYPES[report.type] ?? sentenceCase(report.type),
       report.place,
-      report.county ? Core.countyLabel(report.county) : null,
+      report.county ? Core.countyLabel(report.county, reportState(report)) : null,
     ].filter(Boolean).join(', '),
     time: Core.formatInstantCst(report.time),
     remark: report.remark ?? '',
   });
 
-  /** `now` is the reader's clock in milliseconds. */
-  function describeLastNight(night, tornadoes, index, now) {
+  function headline(count) {
+    const { name } = Core.shownState();
+    const number = count === 0 ? 'No' : Core.formatNumber(count);
+    const noun = count > 1 ? 'tornadoes' : 'tornado';
+    return Core.showsAllStates() ? `${number} confirmed ${noun} in ${name}` : `${number} confirmed ${name} ${noun}`;
+  }
+
+  /** `now` is the reader's clock in milliseconds; `parts` are the states' own files on the page with all. */
+  function describeLastNight(night, tornadoes, index, now, parts = [night]) {
     const count = night.confirmedTornadoes;
     const confirmed = count === 0 ? [] : lastNightTornadoes(tornadoes, night);
     const { name } = Core.shownState();
     return {
       title: cardTitle(night.nightOf, now),
-      headline: count === 0
-        ? `No confirmed ${name} tornado`
-        : Core.plural(count, `confirmed ${name} tornado`, `confirmed ${name} tornadoes`),
+      headline: headline(count),
       sentences: [
-        `As of ${Core.formatInstantCst(night.checkedAt)}. ${surveySentence(count, confirmed.length)}`,
+        `As of ${Core.describeTimes(parts, 'checkedAt')}. ${surveySentence(count, confirmed.length)}`,
         warningSentence(night.warnings.length, name),
       ],
       confirmed,
@@ -95,5 +103,5 @@
     };
   }
 
-  Object.assign(Core, { describeLastNight, describeWarning });
+  Object.assign(Core, { describeLastNight, describeWarning, lastNightTornadoes });
 })();

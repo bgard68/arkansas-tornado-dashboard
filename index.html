@@ -24,6 +24,7 @@
   <script defer src="assets/js/states.js"></script>
   <script defer src="assets/js/validate.js"></script>
   <script defer src="assets/js/geo.js"></script>
+  <script defer src="assets/js/outline.js"></script>
   <script defer src="assets/js/places.js"></script>
   <script defer src="assets/js/state-share.js"></script>
   <script defer src="assets/js/filtering.js"></script>
@@ -31,7 +32,9 @@
   <script defer src="assets/js/aggregate.js"></script>
   <script defer src="assets/js/sorting.js"></script>
   <script defer src="assets/js/path-width.js"></script>
+  <script defer src="assets/js/by-state.js"></script>
   <script defer src="assets/js/last-night-text.js"></script>
+  <script defer src="assets/js/all-states.js"></script>
   <!-- Views: each gets its data and callbacks from app.js. -->
   <script defer src="assets/js/dom.js"></script>
   <script defer src="assets/js/panel-guard.js"></script>
@@ -43,6 +46,7 @@
   <script defer src="assets/js/tornado-view.js"></script>
   <script defer src="assets/js/map-paths.js"></script>
   <script defer src="assets/js/map-areas.js"></script>
+  <script defer src="assets/js/map-state-lines.js"></script>
   <script defer src="assets/js/map-labels.js"></script>
   <script defer src="assets/js/map-legend.js"></script>
   <script defer src="assets/js/map.js"></script>
@@ -64,7 +68,7 @@
 <body>
   <a class="skip-link" href="#filters">Skip to filters</a>
   <header class="top-bar">
-    <h1><span class="wordmark"><span data-state-name>Arkansas</span> tornado paths</span> <span class="years">1977-2026</span></h1>
+    <h1><span class="wordmark"><span data-state-name="Adjective">Arkansas</span> tornado paths</span> <span class="years">1977-2026</span></h1>
     <p id="freshness" class="freshness"></p>
     <div id="state-field" class="menu-field">
       <label for="state">State</label>
@@ -83,17 +87,17 @@
 
   <noscript><p class="page-message">This page needs JavaScript to draw the map.</p></noscript>
   <section id="data-error" class="page-message" role="alert" hidden>
-    <h2>The <span data-state-name>Arkansas</span> tornado data could not be loaded</h2>
-    <p>The file <span id="data-error-file">data/tornado-data.js</span> is missing or damaged, so nothing is shown rather than something wrong. Problems found:</p>
+    <h2>The <span data-state-name="adjective">Arkansas</span> tornado data could not be loaded</h2>
+    <p>Missing or damaged: <span id="data-error-file">data/tornado-data.js</span>. Nothing is shown rather than something wrong. Problems found:</p>
     <ul id="data-error-list"></ul>
   </section>
-  <p id="state-loading" class="state-loading" role="status" hidden>Loading <span data-state-name>Arkansas</span> tornadoes</p>
+  <p id="state-loading" class="state-loading" role="status" hidden>Loading <span data-state-name="adjective">Arkansas</span> tornadoes</p>
 
   <main id="dashboard">
     <section class="deck" aria-label="Filters">
       <div id="filters" class="filters">
         <div id="place-field" class="field place-field">
-          <label for="place-input"><span data-area-word="One">County</span> or city</label>
+          <label for="place-input"><span data-area-word="OneListed">County</span> or city</label>
           <input id="place-input" type="text" role="combobox" aria-expanded="false" aria-controls="place-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search, such as Clark County">
           <ul id="place-list" role="listbox" aria-label="Counties and cities" hidden></ul>
         </div>
@@ -170,7 +174,7 @@
         <li><strong>Ratings.</strong> Tornadoes before February 1, 2007 were rated on the F scale, later ones on the EF scale. Details show F for the older ones; filters, totals and the legend use EF for both. An unknown rating does not mean a weak tornado.</li>
         <li><strong>Paths.</strong> Most older paths are straight lines between recorded points, and many tornadoes have only one recorded point. <span data-area-word="Many">Counties</span> come from official records. An NWS survey line adds a <span data-area-word="one">county</span> when it runs at least 0.5 mile inside it, or at least 0.1 mile if the federal account names it; a note on the tornado says so.</li>
         <li><strong>Cities are estimates.</strong> A city counts when its 2024 limits lie within half the tornado's recorded width of the drawn path and it is in a <span data-area-word="one">county</span> the tornado hit, even for older tornadoes. <span data-home-state-only>A few towns are added or left out because the official account says so.</span><span data-other-states hidden>The city lists here come from the drawn paths and were not checked against written accounts.</span></li>
-        <li><strong>State lines.</strong> Rating, length and width are for the whole track. Deaths and injuries use the <span data-state-name>Arkansas</span> part where the source gives one.</li>
+        <li><strong>State lines.</strong> Rating, length and width are for the whole track. Deaths and injuries use the <span data-state-name="adjective">Arkansas</span> part where the source gives one.</li>
         <li><strong>Warnings are not tornadoes.</strong> Warned areas are never counted or drawn as paths.</li>
         <li><strong>Times</strong> are Central Standard Time all year.</li>
       </ul>

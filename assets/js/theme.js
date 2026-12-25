@@ -40,11 +40,13 @@
   function readPalette() {
     const styles = getComputedStyle(root);
     const read = (name) => styles.getPropertyValue(name).trim();
+    const efColors = new Map([-1, 0, 1, 2, 3, 4, 5].map((level) => [level, read(level < 0 ? '--ef-unknown' : `--ef-${level}`)]));
     return {
-      ef: (level) => read(level < 0 ? '--ef-unknown' : `--ef-${level}`),
+      ef: (level) => efColors.get(level), // asked for once per path
       surface: read('--surface'),
       land: read('--map-land'),
       border: read('--map-border'),
+      stateLine: read('--map-state-line'),
       city: read('--map-city'),
       cityBorder: read('--map-city-border'),
       accent: read('--accent'),

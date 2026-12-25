@@ -1,14 +1,25 @@
 // The states the dashboard covers, and which one this page shows. Pure code, no DOM.
-// Choosing another state loads the page again, so one page shows one state for its whole
-// life. That is why the state is set once here and not handed through every function.
+// Choosing another state loads the page again, so one page shows one state, or all of them, for
+// its whole life. That is why the choice is set once here and not handed through every function.
 (() => {
   'use strict';
   const Core = (globalThis.TornadoCore ??= {});
 
-  const COUNTY = { one: 'county', many: 'counties', One: 'County', Many: 'Counties' };
-  const PARISH = { one: 'parish', many: 'parishes', One: 'Parish', Many: 'Parishes' };
+  // The last three forms stand in a list: "County, parish or city", "Counties, parishes and cities".
+  const COUNTY = {
+    one: 'county', many: 'counties', One: 'County', Many: 'Counties',
+    oneListed: 'county', OneListed: 'County', ManyListed: 'Counties',
+  };
+  const PARISH = {
+    one: 'parish', many: 'parishes', One: 'Parish', Many: 'Parishes',
+    oneListed: 'parish', OneListed: 'Parish', ManyListed: 'Parishes',
+  };
+  const COUNTY_OR_PARISH = {
+    one: 'county or parish', many: 'counties and parishes', One: 'County or parish', Many: 'Counties and parishes',
+    oneListed: 'county, parish', OneListed: 'County, parish', ManyListed: 'Counties, parishes',
+  };
 
-  /** `area` is what the state calls its counties; `example` is one of them, for the search box. */
+  /** `area` is what the state calls its counties; `example` is a place to look for, for the search box. */
   const STATES = [
     { code: 'AR', name: 'Arkansas', fips: '05', area: COUNTY, example: 'Clark County' },
     { code: 'LA', name: 'Louisiana', fips: '22', area: PARISH, example: 'Caddo Parish' },
@@ -21,25 +32,41 @@
   /** Shown when no other state is asked for. Its data file is part of index.html. */
   const [HOME_STATE] = STATES;
 
-  const findState = (code) => STATES.find((state) => state.code === code) ?? null;
+  /**
+   * All of them on one page. It stands in for a state wherever one is shown, but no data file is
+   * about it. `adjective` goes before a noun, where a state uses its name; see stateWord().
+   */
+  const ALL_STATES = {
+    code: 'ALL', name: 'the seven states', menuName: 'All states',
+    adjective: 'seven-state', Adjective: 'Seven-state',
+    area: COUNTY_OR_PARISH, example: 'Dallas, TX',
+  };
+  /** What the State menu offers. */
+  const STATE_CHOICES = [ALL_STATES, ...STATES];
+
+  const findIn = (choices, code) => choices.find((state) => state.code === code) ?? null;
 
   let shown = HOME_STATE;
 
-  /** Sets the state that every text and total on this page is about. Call it once, at the start. */
+  /** Sets what every text and total on this page is about. Call it once, at the start. */
   function showState(code) {
-    const state = findState(code);
+    const state = findIn(STATE_CHOICES, code);
     if (state === null) throw new RangeError('Unknown state');
     shown = state;
   }
 
   const shownState = () => shown;
+  const showsAllStates = () => shown === ALL_STATES;
+
+  /** One form of a state's name: 'name', 'menuName', 'adjective' or 'Adjective'. A state has the same for all. */
+  const stateWord = (form, state = shown) => state[form] ?? state.name;
 
   /** The code asked for by an address ending such as "?state=TX". Anything not on the list means Arkansas. */
   function stateFromQuery(search) {
     const address = new URL('https://localhost/');
     address.search = search;
     const asked = address.searchParams.get('state') ?? '';
-    return (findState(asked.toUpperCase()) ?? HOME_STATE).code;
+    return (findIn(STATE_CHOICES, asked.toUpperCase()) ?? HOME_STATE).code;
   }
 
   /** The address ending that shows a state; Arkansas needs none. */
@@ -49,12 +76,16 @@
     ? 'data/tornado-data.js' : `assets/data/tornado-data-${code.toLowerCase()}.js`);
 
   /** The state a data file is about, or null when it names an unknown one. Arkansas's file names none. */
-  const stateOfData = ({ state = HOME_STATE.code }) => findState(state);
+  const stateOfData = ({ state = HOME_STATE.code }) => findIn(STATES, state);
 
-  /** The field that holds a state's own part of a tornado that crossed its border: `ar`, `tx`. */
+  /** The state a county or city is in. Census ids start with the state's two digits. */
+  const stateOfPlace = (id) => STATES.find(({ fips }) => id.startsWith(fips));
+
+  /** The field that holds a state's own part of a tornado that crossed its border: `ar`, `tx`, or `all`. */
   const shareKey = ({ code }) => code.toLowerCase();
 
   Object.assign(Core, {
-    STATES, HOME_STATE, showState, shownState, stateFromQuery, queryForState, stateDataPath, stateOfData, shareKey,
+    STATES, HOME_STATE, ALL_STATES, STATE_CHOICES, showState, shownState, showsAllStates, stateWord,
+    stateFromQuery, queryForState, stateDataPath, stateOfData, stateOfPlace, shareKey,
   });
 })();

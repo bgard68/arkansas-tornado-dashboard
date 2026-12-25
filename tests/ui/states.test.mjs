@@ -91,3 +91,17 @@ test('the share of a border tornado must be under the code of the data\'s own st
   delete split.tx;
   assert.match(Core.validateData(data).problems[0], /tornadoes row 3: bad tx/);
 });
+
+test('all states can be asked for, but are not a state', () => {
+  for (const search of ['?state=ALL', '?state=all', '?x=1&state=All']) assert.equal(Core.stateFromQuery(search), 'ALL');
+  assert.equal(Core.queryForState('ALL'), '?state=ALL');
+  for (const search of ['?state=ALLX', '?state=ALL/', '?state=A']) assert.equal(Core.stateFromQuery(search), 'AR', search);
+  assert.deepEqual(Core.STATE_CHOICES.map(({ code }) => code), ['ALL', ...STATE_CODES]);
+  assert.ok(!Core.STATES.includes(Core.ALL_STATES));
+  assert.deepEqual(Core.validateData({ ...sampleFor('TX'), state: 'ALL' }).problems, ['the data file names an unknown state']);
+});
+
+test('the id of a county or city tells its state', () => {
+  assert.deepEqual(['05019', '22019', '4801870'].map((id) => Core.stateOfPlace(id).code), ['AR', 'LA', 'TX']);
+  assert.equal(Core.stateOfPlace('06037'), undefined);
+});

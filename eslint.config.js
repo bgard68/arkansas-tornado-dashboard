@@ -5,10 +5,13 @@ import globals from "globals";
 // tests/repo/architecture.test.mjs fails if a pure file is missing from this list.
 export const PURE_PAGE_MODULES = [
   "assets/js/aggregate.js",
+  "assets/js/all-states.js",
+  "assets/js/by-state.js",
   "assets/js/core.js",
   "assets/js/filtering.js",
   "assets/js/geo.js",
   "assets/js/last-night-text.js",
+  "assets/js/outline.js",
   "assets/js/path-width.js",
   "assets/js/places.js",
   "assets/js/scope-text.js",

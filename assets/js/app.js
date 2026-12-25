@@ -11,13 +11,15 @@
   const startColors = (onChange) => guard('The color choice', 'theme-field', () => UI.initTheme(byId('theme'), onChange));
   const startStatePicker = () => guard('The state choice', 'state-field', () => UI.initStatePicker({
     select: byId('state'), confirm: byId('state-go'), go: (code) => { location.search = Core.queryForState(code); },
+    choices: Core.STATE_CHOICES,
   }));
 
-  function showDataError({ total, problems }) {
+  function showDataError({ file, total, problems }) {
+    showLoading(false);
     startColors(() => {}); // nothing is drawn on a canvas here, so nothing needs redrawing
     byId('dashboard').hidden = true;
     byId('data-error').hidden = false;
-    byId('data-error-file').textContent = Core.stateDataPath(Core.shownState().code);
+    byId('data-error-file').textContent = file;
     byId('data-error-list').replaceChildren(...problems.map((text) => UI.el('li', {}, text)));
     console.error(`The data file has ${total} problem(s)`, problems);
   }
@@ -29,7 +31,7 @@
   }
 
   function start(data) {
-    const { tornadoes, lastNight, window: dataWindow, sources } = data;
+    const { tornadoes, lastNight, window: dataWindow, sources, parts } = data;
     const now = Date.now();
     const index = Core.buildPlaceIndex(data);
     const state = { filters: Core.defaultFilters(dataWindow), shown: tornadoes, selected: null, showWarned: false };
@@ -131,7 +133,7 @@
         container, index, sources, onClose: closeTornado,
       })),
       guard('Last night', 'last-night', (container) => UI.createLastNightPanel({
-        container, night: lastNight, tornadoes, index, now, onToggleWarned: toggleWarned, onChooseTornado: chooseTornadoFromList,
+        container, night: lastNight, parts, tornadoes, index, now, onToggleWarned: toggleWarned, onChooseTornado: chooseTornadoFromList,
       })),
     ];
 
@@ -165,17 +167,6 @@
     guard('The source list', 'sources', (container) => UI.showSources(container, data, index));
   }
 
-  const showOneProblem = (text) => showDataError({ total: 1, problems: [text] });
-
-  /** Starts the page only with sound data about the state in its heading. */
-  function open(data) {
-    showLoading(false);
-    const check = Core.validateData(data);
-    if (!check.ok) showDataError(check);
-    else if (Core.stateOfData(data) !== Core.shownState()) showOneProblem(`the file is about ${Core.stateOfData(data).name}`);
-    else start(data);
-  }
-
   function showLoading(on) {
     byId('state-loading').hidden = !on;
     byId('dashboard').hidden = on;
@@ -185,11 +176,14 @@
   UI.showStateWords(Core.shownState(), Core.HOME_STATE);
   startStatePicker();
   showLoading(true); // Arkansas's data is already here, so its page never gets to draw this
-  UI.loadStateData(Core.shownState().code, {
-    onReady: open,
-    onMissing() {
+  UI.loadStateData(Core.shownState(), {
+    onReady(data) {
       showLoading(false);
-      showOneProblem('the file could not be loaded');
+      start(data);
+    },
+    onFault: showDataError,
+    onProgress(loaded, total) {
+      byId('state-loading').textContent = loaded === total ? 'Drawing the map of all states' : `Loading all states: ${loaded} of ${total} files`;
     },
   });
 })();

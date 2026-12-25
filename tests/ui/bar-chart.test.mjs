@@ -41,3 +41,14 @@ test('Escape closes the tooltip, however it was opened, and other keys leave it'
   assert.equal(tip.hidden, false);
   assert.equal(tip.textContent, '2026');
 });
+
+test('the bars make room for numbers of four digits on the axis', () => {
+  const container = fakeDocument.createElement('div');
+  const chart = globalThis.TornadoUI.createBarChart(container, { labelRoom: 30 });
+  withClass(container, 'chart-stage')[0].clientWidth = 400;
+  const startOf = (value) => {
+    chart.update({ label: 'Per month', rows: [{ value, title: 'May', lines: [], tick: () => null }], table: fakeDocument.createElement('table') });
+    return elementsIn(container).find(({ tagName }) => tagName === 'line').attributes.get('x1');
+  };
+  assert.ok(startOf(5145) > startOf(640));
+});

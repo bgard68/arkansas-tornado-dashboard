@@ -2,7 +2,8 @@
 // in the page as well and must never appear under the other name.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { sampleData } from './helpers/load-core.mjs';
+import { fileOf, sampleFiles } from './helpers/all-states-sample.mjs';
+import { Core, sampleData } from './helpers/load-core.mjs';
 import { fakeDocument } from './helpers/fake-dom.mjs';
 import { sampleFor } from './helpers/state-sample.mjs';
 
@@ -115,4 +116,77 @@ test('the State menu works while loading and after a failure, and leads to the r
     menu.listeners.get('change')();
   }
   assert.deepEqual(wentTo, ['?state=TX', '']);
+});
+
+/** Opens the page with all states and returns a function that lets one file arrive. */
+async function openAll(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.document.title = 'Arkansas tornado paths, 1977-2026';
+  const files = sampleFiles();
+  globalThis.TORNADO_DATA = files[0];
+  await openPage('?state=ALL');
+  return function arrive(code, data = fileOf(files, code)) {
+    globalThis.TORNADO_DATA = data ?? null;
+    finish(head.find((script) => script.attributes.get('src') === Core.stateDataPath(code)), 'load');
+  };
+}
+const OTHERS = ['LA', 'MS', 'MO', 'OK', 'TN', 'TX'];
+
+test('all states: nothing is shown before the last file, whatever the order', async (t) => {
+  const arrive = await openAll(t);
+  assert.deepEqual(head.map((script) => script.attributes.get('src')), OTHERS.map(Core.stateDataPath));
+  assert.equal(globalThis.document.title, 'Seven-state tornado paths, 1977-2026');
+  const order = [...OTHERS].reverse();
+  for (const [i, code] of order.entries()) {
+    assert.equal(getElementById('state-loading').textContent, `Loading all states: ${i + 1} of 7 files`);
+    assert.ok(isShown('state-loading') && !isShown('dashboard'));
+    arrive(code);
+    t.mock.timers.tick(i === order.length - 1 ? 0 : 1000);
+    assert.deepEqual(started, []);
+  }
+  assert.equal(getElementById('state-loading').textContent, 'Drawing the map of all states');
+  t.mock.timers.tick(1000);
+  assert.ok(isShown('dashboard') && !isShown('state-loading'));
+  assert.ok(started.length > 0);
+  for (const tornadoes of started) assert.equal(tornadoes.length, 42);
+});
+
+test('all states: one missing, empty, wrong or damaged file is an error, never a part of the total', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const failures = [
+    [() => finish(head.find((script) => /-ok/.test(script.attributes.get('src'))), 'error'), /could not be loaded/],
+    [(arrive) => arrive('OK', null), /did not load/],
+    [(arrive) => arrive('OK', sampleFor('TX')), /about Texas/],
+    [(arrive) => arrive('OK', { ...sampleFor('OK'), tornadoes: [{}] }), /tornadoes row 1/],
+  ];
+  for (const [fail, problem] of failures) {
+    [elements, head, started] = [new Map(), [], []];
+    const arrive = await openAll(t);
+    arrive('LA');
+    fail(arrive);
+    for (const code of ['MS', 'MO', 'TN', 'TX']) arrive(code);
+    t.mock.timers.tick(1000);
+    assertOnlyError('assets/data/tornado-data-ok.js', problem);
+    t.mock.timers.reset();
+  }
+});
+
+test('all states: a file that sets nothing is not taken for the one before it', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const arrive = await openAll(t);
+  arrive('TX');
+  finish(head.find((script) => /-ok/.test(script.attributes.get('src'))), 'load');
+  assertOnlyError('assets/data/tornado-data-ok.js', /did not load/);
+});
+
+test('all states: files that contradict each other are an error with the reason', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const arrive = await openAll(t);
+  for (const code of OTHERS) {
+    const data = fileOf(sampleFiles(), code);
+    if (code === 'TX') data.lastNight.nightOf = '2026-12-21';
+    arrive(code, data);
+  }
+  t.mock.timers.tick(1000);
+  assertOnlyError('one of the seven data files', /disagree on nightOf/);
 });

@@ -27,7 +27,7 @@
     const kind = describeKind(type);
     const { field, plural } = kind;
     const table = UI.createSortableTable({
-      caption: `${Core.shownState().name} ${plural} ranked by tornadoes`,
+      caption: `${Core.stateWord('Adjective')} ${plural} ranked by tornadoes`,
       columns: columnsFor(kind),
       initialSort: { key: 'count', direction: 'descending' },
       pageSize: 12,

@@ -7,19 +7,20 @@
   /**
    * On Windows a closed menu changes with every arrow key. Leaving the page each time would stop
    * keyboard users at the next state on the list, so after such a change they press Enter or the
-   * button beside the menu. `go(code)` opens a state.
+   * button beside the menu. `go(code)` opens one of the `choices`.
    */
-  function initStatePicker({ select, confirm, go }) {
+  function initStatePicker({ select, confirm, go, choices = Core.STATES }) {
     const shown = Core.shownState().code;
+    const menuName = (state) => Core.stateWord('menuName', state);
     let lastKey = null; // null after a mouse press or a touch
     let keyChangedIt = false; // the last key changed the closed menu
 
-    select.replaceChildren(...Core.STATES.map(({ code, name }) => UI.el('option', { value: code }, name)));
+    select.replaceChildren(...choices.map((state) => UI.el('option', { value: state.code }, menuName(state))));
 
     function offerChoice() {
-      const chosen = Core.STATES.find(({ code }) => code === select.value);
+      const chosen = choices.find(({ code }) => code === select.value);
       confirm.hidden = chosen.code === shown;
-      confirm.textContent = `Show ${chosen.name}`;
+      confirm.textContent = `Show ${menuName(chosen)}`;
       keyChangedIt = true;
     }
     function reset() {

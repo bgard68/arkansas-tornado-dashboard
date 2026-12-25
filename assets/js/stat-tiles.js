@@ -33,7 +33,7 @@
   function splitNoteText(withoutSplit) {
     if (withoutSplit === 0) return '';
     const reason = withoutSplit === 1 ? 'its source gives' : 'their sources give';
-    return `Totals include whole-track deaths and injuries for ${Core.plural(withoutSplit, 'state-line tornado', 'state-line tornadoes')}, because ${reason} no ${Core.shownState().name} split.`;
+    return `Totals include whole-track deaths and injuries for ${Core.plural(withoutSplit, 'state-line tornado', 'state-line tornadoes')}, because ${reason} no ${Core.splitName()}.`;
   }
 
   function createStatTiles(container) {

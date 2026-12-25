@@ -25,8 +25,9 @@ The page opens with Arkansas. The **State** menu at the top switches to another 
 | Oklahoma | [`?state=OK`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=OK) | `assets/data/tornado-data-ok.js` |
 | Tennessee | [`?state=TN`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=TN) | `assets/data/tornado-data-tn.js` |
 | Texas | [`?state=TX`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=TX) | `assets/data/tornado-data-tx.js` |
+| All states | [`?state=ALL`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=ALL) | all seven, about 3.5 MB to download |
 
-Each state is shown by itself. A tornado that crossed a state line is in the file of every listed state it touched, so do not add the states together.
+**All states** shows the seven on one map. A tornado that crossed a state line is in the file of every listed state it touched; there it counts once, with the deaths and injuries of the listed states. Use that page for a total: adding up the single pages counts such tornadoes more than once.
 
 **Arkansas had the closest review.** Its records got the most checking by hand, and its city hits were compared with the written accounts where there are any. The other states follow the same rules, but their city hits rest on the drawn paths and were not checked against written accounts.
 

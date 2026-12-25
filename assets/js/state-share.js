@@ -1,6 +1,7 @@
 // The shown state's part of a tornado that crossed a state line. Pure code, no DOM.
 // Top-level figures cover the whole track. The state's own part is stored under its code in
-// lower case, such as `ar` or `tx`, or is null when the source gives no split.
+// lower case, such as `ar` or `tx`, or is null when the source gives no split. On the page with
+// all states it is `all`, their parts together, which all-states.js works out.
 (() => {
   'use strict';
   const Core = (globalThis.TornadoCore ??= {});
@@ -20,5 +21,8 @@
     return part === whole ? whole : `${part} in ${Core.shownState().name}, ${whole} on the whole track`;
   }
 
-  Object.assign(Core, { inState, lacksStateSplit, describeShare });
+  /** What a source without shares fails to give: "Texas split". */
+  const splitName = () => (Core.showsAllStates() ? 'split by state' : `${Core.shownState().name} split`);
+
+  Object.assign(Core, { inState, lacksStateSplit, describeShare, splitName });
 })();

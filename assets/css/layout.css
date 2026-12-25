@@ -213,6 +213,11 @@ main {
     overflow-y: auto;
   }
 
+  /* With all states the card above says more, and would leave the ranking no room for a row. */
+  [data-shown-state="ALL"] .rail {
+    grid-template-rows: auto minmax(320px, 1fr);
+  }
+
   .side-panel {
     display: flex;
     flex-direction: column;

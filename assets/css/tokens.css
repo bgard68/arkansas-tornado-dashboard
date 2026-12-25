@@ -13,6 +13,7 @@
   --map-outside: #0a0e17;
   --map-land: #141c2e;
   --map-border: #33415f;
+  --map-state-line: #b9c8ea;
   --map-city: #172036;
   --map-city-border: #4a5a80;
   --ef-unknown: #8b93a3;
@@ -48,6 +49,7 @@
   --map-outside: #e6ecf4;
   --map-land: #f7f9fc;
   --map-border: #c3cddd;
+  --map-state-line: #3b4a68;
   --map-city: #f1f5fa;
   --map-city-border: #9fadc4;
   --ef-unknown: #6f7785;

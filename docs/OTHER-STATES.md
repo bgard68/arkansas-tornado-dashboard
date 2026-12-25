@@ -15,7 +15,9 @@ This describes what is different in the files for Louisiana, Mississippi, Missou
 | Tennessee | 1,194 | 95 | 345 | OHX, MEG, MRX, HUN |
 | Texas | 6,856 | 254 | 1,228 | FWD, EWX, HGX, CRP, BRO, SJT, MAF, LUB, AMA, OUN, SHV, LCH, EPZ |
 
-A tornado that crossed a state line is in the file of every listed state it touched. Adding the states together counts it more than once. Each file gives the state's own share of its deaths and injuries, where SPC or NCEI has one.
+A tornado that crossed a state line is in the file of every listed state it touched. Each file gives the state's own share of its deaths and injuries, where SPC or NCEI has one.
+
+For a total, use the page for all states (`?state=ALL`) and not the sum of the single pages. It joins the seven files by tornado, so each one counts once. Its deaths and injuries are the shares of the listed states added up, or the whole track where a share is missing. If two files contradict each other, or one is missing, the page shows an error and no total.
 
 ## Differences from Arkansas
 
@@ -58,4 +60,6 @@ These follow [`scripts/lib/neighbour-overrides.mjs`](../scripts/lib/neighbour-ov
 
 `npm run build:data -- --state TX --refresh` downloads the sources again and rebuilds one state. Only the repository owner may publish the result. The same checks stop a refresh, with minimums for each state in [`scripts/lib/states.mjs`](../scripts/lib/states.mjs). The report is saved as `.cache/build-report-TX.json`.
 
-At the yearly rollover, refresh all seven files together, so that a tornado that crossed a state line has the same record in each. Remove all rows from `surveyed-tornadoes.mjs` first: SPC then decides about that year.
+Refresh all seven files together, at the yearly rollover and at any other time, so that a tornado that crossed a state line has the same record in each and all files are about the same dates and night. Otherwise the tests fail, because the page for all states could not join them.
+
+At the yearly rollover, remove all rows from `surveyed-tornadoes.mjs` first: SPC then decides about that year.

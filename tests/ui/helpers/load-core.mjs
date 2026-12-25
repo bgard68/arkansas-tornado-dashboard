@@ -4,6 +4,7 @@ import '../../../assets/js/core.js';
 import '../../../assets/js/states.js';
 import '../../../assets/js/validate.js';
 import '../../../assets/js/geo.js';
+import '../../../assets/js/outline.js';
 import '../../../assets/js/places.js';
 import '../../../assets/js/state-share.js';
 import '../../../assets/js/filtering.js';
@@ -11,7 +12,9 @@ import '../../../assets/js/aggregate.js';
 import '../../../assets/js/scope-text.js';
 import '../../../assets/js/sorting.js';
 import '../../../assets/js/path-width.js';
+import '../../../assets/js/by-state.js';
 import '../../../assets/js/last-night-text.js';
+import '../../../assets/js/all-states.js';
 import '../fixtures/tornado-data.js';
 
 export const Core = globalThis.TornadoCore;

@@ -91,3 +91,18 @@ test('a page brought back by the Back button shows its own state again', () => {
   assert.equal(select.value, 'AR');
   assert.equal(confirm.hidden, true);
 });
+
+test('the page also offers all states, first', () => {
+  const [select, confirm] = [fakeDocument.createElement('select'), fakeDocument.createElement('button')];
+  const opened = [];
+  globalThis.TornadoUI.initStatePicker({ select, confirm, go: (code) => opened.push(code), choices: Core.STATE_CHOICES });
+  assert.deepEqual(select.children.map(({ textContent }) => textContent), ['All states', ...Core.STATES.map(({ name }) => name)]);
+  assert.equal(select.value, 'AR');
+  select.listeners.get('keydown')({ key: 'ArrowUp', preventDefault() {} });
+  select.value = 'ALL';
+  select.listeners.get('change')();
+  assert.equal(confirm.textContent, 'Show All states');
+  assert.deepEqual(opened, []);
+  confirm.listeners.get('click')();
+  assert.deepEqual(opened, ['ALL']);
+});

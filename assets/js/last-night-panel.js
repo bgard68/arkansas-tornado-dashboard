@@ -21,12 +21,13 @@
         section(`Storm reports in ${name}`, reports.map(({ title, time, remark }) => listItem(title, time, remark)))));
   }
 
-  /** `night`, `tornadoes`, `index` and `now` are what the wording is built from. */
-  function createLastNightPanel({ container, night, tornadoes, index, now, onToggleWarned, onChooseTornado }) {
-    const { title, headline, sentences, confirmed, warnings, reports } = Core.describeLastNight(night, tornadoes, index, now);
+  /** `night`, `parts`, `tornadoes`, `index` and `now` are what the wording is built from. */
+  function createLastNightPanel({ container, night, parts, tornadoes, index, now, onToggleWarned, onChooseTornado }) {
+    const { title, headline, sentences, confirmed, warnings, reports } = Core.describeLastNight(night, tornadoes, index, now, parts);
     const toggle = button('Show warned areas on map', { 'aria-pressed': 'false' }, onToggleWarned);
     const confirmedItem = (tornado) => el('li', {},
-      button(UI.tornadoTime(tornado), { class: 'row-action' }, () => onChooseTornado(tornado)), UI.ratingMark(tornado));
+      button(UI.tornadoTime(tornado), { class: 'row-action' }, () => onChooseTornado(tornado)), UI.ratingMark(tornado),
+      Core.showsAllStates() ? el('span', {}, Core.joinLabels(index.labels(tornado.counties))) : null);
 
     container.replaceChildren(...[
       el('h2', {}, title),

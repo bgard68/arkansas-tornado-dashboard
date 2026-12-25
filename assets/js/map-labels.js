@@ -8,15 +8,19 @@
 
   // [below this zoom, smallest city population that gets a label]
   const CITY_STEPS = [[7.5, 45000], [8.25, 15000], [9, 5000], [10, 1200]];
+  const ALL_STATES_STEP = [6, 130000]; // seven states side by side leave room for few names
   const COUNTY_LABEL_ZOOM = 7.75;
   const LINE_HEIGHT = 16; // as in map.css
   const GAP = 3;
   const PATH_CLEARANCE = 6; // the selected path's halo, and a little air
 
-  const minimumPopulation = (zoom) => CITY_STEPS.find(([below]) => zoom < below)?.[1] ?? 0;
+  function minimumPopulation(zoom) {
+    const steps = Core.showsAllStates() ? [ALL_STATES_STEP, ...CITY_STEPS] : CITY_STEPS;
+    return steps.find(([below]) => zoom < below)?.[1] ?? 0;
+  }
 
   // The room a name takes. map.css centers every name on its point.
-  const boxAt = ({ width }, point) => ({
+  const boxAt = (width, point) => ({
     left: point.x - width / 2 - GAP,
     right: point.x + width / 2 + GAP,
     top: point.y - LINE_HEIGHT / 2 - GAP,
@@ -31,7 +35,13 @@
     const ruler = document.createElement('canvas').getContext('2d');
     ruler.font = '600 12px system-ui, sans-serif';
 
-    const toItem = (place, position) => ({ place, position, width: ruler.measureText(place.label).width + place.label.length * 0.5 + 6 });
+    const toItem = (place, position) => ({ place, position, width: null });
+    /** Measured when a name is first wanted: of the thousands, most never are. */
+    function widthOf(item) {
+      const { name } = item.place;
+      item.width ??= ruler.measureText(name).width + name.length * 0.5 + 6;
+      return item.width;
+    }
     const cities = [...index.cities].sort((a, b) => b.pop - a.pop).map((city) => toItem(city, L.latLng(city.center)));
     const counties = index.counties.map((county) => (
       toItem(county, L.latLngBounds(county.polygons.flatMap(([outer]) => outer)).getCenter())));
@@ -51,7 +61,7 @@
 
     function labelNode(place, point) {
       const chosen = place.id === chosenId ? ' chosen' : '';
-      const node = UI.el('div', { class: `map-label ${place.type}${chosen}` }, UI.el('span', {}, place.label));
+      const node = UI.el('div', { class: `map-label ${place.type}${chosen}` }, UI.el('span', {}, place.name)); // its state is plain from the map
       L.DomUtil.setPosition(node, point);
       return node;
     }
@@ -73,7 +83,7 @@
       const nodes = [];
       for (const item of candidates(map.getZoom())) {
         const point = map.latLngToLayerPoint(item.position);
-        const box = boxAt(item, point);
+        const box = boxAt(widthOf(item), point);
         if (!Core.boxInside(box, view) || taken.some((other) => Core.boxesOverlap(box, other))) continue;
         if (Core.pathMeetsBox(path, grow(box, clearance))) continue;
         taken.push(box);

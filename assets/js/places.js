@@ -29,22 +29,39 @@
   const isIndependentCity = (name) => / city$/i.test(name);
 
   /** "Clark County", "Caddo Parish" or "St. Louis city", whether or not the name already says so. */
-  const countyLabel = (name) => (/\b(?:county|parish)$/i.test(name) || isIndependentCity(name)
-    ? name : `${name} ${Core.shownState().area.One}`);
+  const nameCounty = (name, { area }) => (/\b(?:county|parish)$/i.test(name) || isIndependentCity(name)
+    ? name : `${name} ${area.One}`);
+
+  /** Seven states have a Jackson or a Clark, so a page with all of them adds which one. */
+  const withState = (name, { code }) => (Core.showsAllStates() ? `${name}, ${code}` : name);
+
+  const countyLabel = (name, state = Core.shownState()) => withState(nameCounty(name, state), state);
 
   /** For places under a heading that already says county or parish. */
-  const shortCountyName = (label) => label.replace(/ (?:County|Parish)$/, '');
+  const shortCountyName = (label) => label.replace(/ (?:County|Parish)(?=$|, [A-Z]{2}$)/, '');
+
+  /** Several labels in a row. A label with a state in it has a comma of its own. */
+  const joinLabels = (labels) => labels.join(Core.showsAllStates() ? '; ' : ', ');
+
+  /** Among all states a place is also found with its state: "jackson ms", "jackson mississippi". */
+  const placeKeys = (name, { code, name: stateName }) => (Core.showsAllStates()
+    ? [name, `${name} ${code}`, `${name} ${stateName}`] : [name]).flatMap(searchKeys);
+
+  const stateOf = (id) => (Core.showsAllStates() ? Core.stateOfPlace(id) : Core.shownState());
 
   function countyEntry(county) {
-    const label = countyLabel(county.name);
+    const state = stateOf(county.fips);
+    const name = nameCounty(county.name, state);
     return {
       type: 'county',
       id: county.fips,
-      label,
-      detail: isIndependentCity(label) ? 'Independent city' : Core.shownState().area.One,
+      name,
+      label: withState(name, state),
+      detail: isIndependentCity(name) ? 'Independent city' : state.area.One,
+      areaWord: state.area.one,
       polygons: county.polygons,
       pop: 0,
-      keys: searchKeys(label),
+      keys: placeKeys(name, state),
     };
   }
 
@@ -58,16 +75,19 @@
   function cityEntry(place, countyAt) {
     const center = [place.lat, place.lon];
     const home = countyAt(center);
+    const state = stateOf(place.geoid);
     const kind = KIND_NAMES.get(place.kind) ?? 'City';
     return {
       type: 'city',
       id: place.geoid,
-      label: place.name,
-      detail: home && !isIndependentCity(home.label) ? `${kind} in ${home.label}` : kind,
+      name: place.name,
+      label: withState(place.name, state),
+      detail: home && !isIndependentCity(home.name) ? `${kind} in ${home.name}` : kind,
+      areaWord: state.area.one,
       center,
       polygons: place.polygons,
       pop: place.pop ?? 0,
-      keys: searchKeys(place.name),
+      keys: placeKeys(place.name, state),
     };
   }
 
@@ -85,15 +105,15 @@
   }
 
   // Lower is better; Infinity means no match.
-  function keyRank(key, query) {
+  function keyRank(key, query, areaWord) {
     if (key === query) return 0;
-    if (key === `${query} ${Core.shownState().area.one}`) return 1;
+    if (key === `${query} ${areaWord}`) return 1;
     if (key.startsWith(query)) return 2;
     if (key.includes(` ${query}`)) return 3;
     return key.includes(query) ? 4 : Infinity;
   }
 
-  const matchRank = ({ keys }, query) => Math.min(...keys.map((key) => keyRank(key, query)));
+  const matchRank = ({ keys, areaWord }, query) => Math.min(...keys.map((key) => keyRank(key, query, areaWord)));
 
   /** Among equally good matches: large cities, then counties, then smaller places. */
   function sizeRank({ type, pop }) {
@@ -116,5 +136,5 @@
       .map(({ entry }) => entry);
   }
 
-  Object.assign(Core, { buildPlaceIndex, searchPlaces, countyLabel, shortCountyName });
+  Object.assign(Core, { buildPlaceIndex, searchPlaces, countyLabel, shortCountyName, joinLabels });
 })();

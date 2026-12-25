@@ -7,7 +7,7 @@
 
   function noMatchText() {
     const { name, area } = Core.shownState();
-    return `No ${name} ${area.one} or city matches`;
+    return `No ${Core.showsAllStates() ? '' : `${name} `}${area.oneListed} or city matches`;
   }
 
   /** `input` is the combobox, `list` its listbox; `search(text)` returns place entries. */

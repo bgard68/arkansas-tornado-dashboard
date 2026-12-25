@@ -67,6 +67,19 @@ test('another state gets its own words, and only what is true for it', () => {
   assert.equal('statePending' in root.dataset, false);
 });
 
+test('all states get words that fit seven, and say that only Arkansas had the closer review', () => {
+  const { byId, shown } = page();
+  // The other tests need no form of the name; here index.html says which one it wants.
+  const forms = marked.filter(({ kind }) => kind === 'state-name').map(({ value }) => value);
+  globalThis.document.querySelectorAll('[data-state-name]').forEach((node, i) => { node.dataset.stateName = forms[i]; });
+  globalThis.TornadoUI.showStateWords(Core.ALL_STATES, Core.HOME_STATE);
+  assert.match(shown(), /Seven-state.*seven-state.*County, parish.*Only the lists for Arkansas were checked/);
+  assert.doesNotMatch(shown(), /undefined|official account/);
+  assert.equal(globalThis.document.title, 'Seven-state tornado paths, 1977-2026');
+  assert.equal(byId['place-input'].placeholder, 'Search, such as Dallas, TX');
+  assert.equal(byId['place-list'].attributes.get('aria-label'), 'Counties, parishes and cities');
+});
+
 test('theme.js hides the Arkansas heading only when the address asks for a state', async () => {
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });

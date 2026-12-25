@@ -7,7 +7,8 @@
   const { el, svg } = UI;
 
   const HEIGHT = 200;
-  const MARGIN = { top: 20, right: 14, bottom: 24, left: 34 };
+  const MARGIN = { top: 20, right: 14, bottom: 24 };
+  const AXIS_ROOM = { short: 34, long: 44 }; // left of the bars, for numbers up to 999 and above
   const MAX_BAR = 24;
   const BAR_GAP = 2;
 
@@ -30,21 +31,23 @@
   function layout(rows, width, labelRoom) {
     const ticks = axisTicks(Math.max(...rows.map(({ value }) => value)));
     const bottom = HEIGHT - MARGIN.bottom;
-    const band = (width - MARGIN.left - MARGIN.right) / rows.length;
+    const left = ticks.at(-1) < 1000 ? AXIS_ROOM.short : AXIS_ROOM.long;
+    const band = (width - left - MARGIN.right) / rows.length;
     return {
       width,
+      left,
       ticks,
       bottom,
       band,
       labelEvery: [1, 2, 5, 10].find((step) => step * band >= labelRoom) ?? 20,
-      xOf: (position) => MARGIN.left + band * (position + 0.5),
+      xOf: (position) => left + band * (position + 0.5),
       yOf: (value) => bottom - (value / ticks.at(-1)) * (bottom - MARGIN.top),
     };
   }
 
-  const drawAxis = ({ ticks, yOf, width }) => ticks.map((tick) => svg('g', { class: tick === 0 ? 'axis baseline' : 'axis' },
-    svg('line', { x1: MARGIN.left, x2: width - MARGIN.right, y1: yOf(tick), y2: yOf(tick) }),
-    svg('text', { x: MARGIN.left - 6, y: yOf(tick), dy: '0.32em', 'text-anchor': 'end' }, Core.formatNumber(tick))));
+  const drawAxis = ({ ticks, yOf, width, left }) => ticks.map((tick) => svg('g', { class: tick === 0 ? 'axis baseline' : 'axis' },
+    svg('line', { x1: left, x2: width - MARGIN.right, y1: yOf(tick), y2: yOf(tick) }),
+    svg('text', { x: left - 6, y: yOf(tick), dy: '0.32em', 'text-anchor': 'end' }, Core.formatNumber(tick))));
 
   const drawTickLabels = (rows, { labelEvery, xOf }) => rows.map((row, i) => {
     const text = row.tick(labelEvery);

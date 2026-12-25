@@ -15,7 +15,7 @@
       attributionControl: false, // Leaflet is credited in "About the data"
       zoomControl: false,
       zoomSnap: 0.1, // fine steps, so the state fills the frame at any size
-      minZoom: 5, // all of Texas still fits a phone 320 pixels wide
+      minZoom: Core.showsAllStates() ? 4 : 5, // all seven states, or all of Texas, still fit a phone 320 pixels wide
       maxZoom: 14,
       scrollWheelZoom: false,
       zoomAnimation: motion,
@@ -61,18 +61,22 @@
     map.setMaxBounds(areas.stateBounds.pad(0.6));
     frame(areas.stateBounds);
     const paths = UI.createPathLayer({ map, renderer, tornadoes, getPalette, onChoose: onChooseTornado });
+    // One state needs no line around it: there is nothing beside it.
+    const stateLines = Core.showsAllStates() ? UI.createStateLines({ map, renderer, index, getPalette }) : null;
     const labels = UI.createLabels({ map, index });
 
     let tier = Core.zoomTier(map.getZoom());
     onTierChange(tier);
     map.on('zoomend', () => {
-      areas.showCitiesAt(map.getZoom());
-      areas.sendToBack();
       const next = Core.zoomTier(map.getZoom());
       if (next === tier) return;
       tier = next;
       paths.setTier(tier);
       onTierChange(tier);
+    });
+
+    map.on('moveend', () => {
+      if (areas.showCities(map.getZoom(), map.getBounds())) areas.sendToBack();
     });
 
     // What is on the map now, so an update only redraws and moves what changed.
@@ -100,6 +104,7 @@
         if (list !== shown.tornadoes) {
           shown.tornadoes = list;
           paths.show(list);
+          stateLines?.bringToFront();
         }
         moveToPlace(place, radiusMiles);
         toggleWarned(showWarned);
@@ -115,6 +120,7 @@
         palette = UI.readPalette();
         areas.restyle();
         paths.restyle();
+        stateLines?.restyle();
       },
     };
   }
