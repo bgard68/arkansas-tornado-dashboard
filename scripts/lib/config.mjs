@@ -55,6 +55,9 @@ export const MATCH = {
   /** Both ends this close, up to three days apart: the same tornado, with a wrong survey date. */
   sameTrackMiles: 0.2,
   sameTrackMinutes: 3 * 24 * 60,
+  /** A listed tornado this close to a survey that was reviewed as missing from the lists needs a new review. */
+  reviewedSurveyMiles: 3,
+  reviewedSurveyMinutes: 24 * 60,
   /** County rows of older records, whose positions are rounded to 0.01 degree. */
   countyLineDeg: 0.021,
   countyLineMinutes: 180,

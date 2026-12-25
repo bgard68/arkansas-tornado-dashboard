@@ -31,7 +31,7 @@ Everything in 2026 is preliminary. Ratings, paths and casualties can change, and
 
 - **Through 2025:** every tornado that SPC starts in Arkansas or gives an official Arkansas segment. A tornado that only NCEI lists is left out. One example is an F0 in Franklin County on March 11, 2006, at 21:44 (NCEI event 5493717). SPC has no matching record, and NCEI's position is about 9 miles from Ozark although its description says just west of town.
 - **2026:** every tornado with an Arkansas row in NCEI. County rows are joined into one tornado when one ends where and when the next begins. Rows of two different counties may lie up to half a mile apart, because offices do not always place the county line at the same point.
-- **2026, not yet in NCEI:** a survey line that touches Arkansas is added when its NWS office has filed nothing with NCEI for that month. After the office files, NCEI decides.
+- **2026, not yet in NCEI:** a survey line that touches Arkansas is added when its NWS office has filed nothing with NCEI for that month. After the office files, NCEI decides. A survey that NCEI still lacks then is added only after a review; Arkansas has none, and [the other states have 24](OTHER-STATES.md).
 
 Not included:
 
@@ -194,7 +194,7 @@ The configuration covers one SPC year at a time. Until the rollover, the build r
 When SPC has published the finished year, and NCEI and the storm reports for the new year have reached the minimums above:
 
 1. In `scripts/lib/config.mjs`, set `SPC_LAST_YEAR` to the year SPC has published, and `DEFAULT_NIGHT` to a night that ends in the following year. The SPC addresses and the 50-year window (`YEARS_COVERED`) follow from these.
-2. Review the rows in `scripts/lib/overrides.mjs` and `scripts/lib/neighbour-overrides.mjs` whose `id` starts with `ncei-`. SPC now lists those tornadoes under new ids, and the build stops until each row is updated or removed.
+2. Review the rows in `scripts/lib/overrides.mjs` and `scripts/lib/neighbour-overrides.mjs` whose `id` starts with `ncei-`. SPC now lists those tornadoes under new ids, and the build stops until each row is updated or removed. Remove the rows in `scripts/lib/surveyed-tornadoes.mjs`.
 3. Update the years in `index.html`, `package.json`, `README.md`, `docs/OTHER-STATES.md` and this file, and the tests that look up tornadoes of the finished year by their old ids.
 4. Refresh, read the report, and run `npm run check`. If the refresh stops because a tornado or a path's detail is gone, follow "Accepting a genuine removal" above.
 5. Commit all of these changes together, once the owner approves. To undo a rollover, revert that whole commit.

@@ -5,6 +5,7 @@ import { COUNTY_WORDS, PARISH_WORDS } from './narrative.mjs';
 import { NCEI_FIXES, NEIGHBOUR_OVERRIDES, SPC_FIXES } from './neighbour-overrides.mjs';
 import { OVERRIDES } from './overrides.mjs';
 import { STRUCK_TOWNS, TOWNS_OUTSIDE } from './struck-towns.mjs';
+import { SURVEYED_TORNADOES } from './surveyed-tornadoes.mjs';
 
 /** How NCEI writes a time zone, older files without the number, and the hours to add for CST. */
 const CENTRAL = [['CST', 0], ['CST-6', 0]];
@@ -26,6 +27,8 @@ function createProfile(codes, details) {
     overrides: NEIGHBOUR_OVERRIDES[codes.code] ?? [],
     spcFixes: SPC_FIXES[codes.code] ?? [],
     nceiFixes: NCEI_FIXES[codes.code] ?? [],
+    /** One table for all states; each row names the states it touches. */
+    surveyedTornadoes: SURVEYED_TORNADOES,
     // Only Arkansas's towns have been compared with the written accounts, one by one.
     struckTowns: [],
     townsOutside: [],

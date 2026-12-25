@@ -73,7 +73,7 @@ const inputs = {
 };
 
 const report = createReport();
-const { dataset } = buildDataset(inputs, windowForNight('2026-12-22'), report, stateProfile('LA'));
+const { dataset } = buildDataset(inputs, windowForNight('2026-12-22'), report, { ...stateProfile('LA'), surveyedTornadoes: [] });
 const find = (id) => dataset.tornadoes.find((tornado) => tornado.id === id);
 
 test('only the state\'s own tornadoes are listed, from all three sources', () => {

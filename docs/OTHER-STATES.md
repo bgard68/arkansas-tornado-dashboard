@@ -8,9 +8,9 @@ This describes what is different in the files for Louisiana, Mississippi, Missou
 
 | State | Tornadoes | Counties | Cities, towns and villages | NWS offices whose 2026 filings decide |
 |---|---|---|---|---|
-| Louisiana | 2,070 | 64 parishes | 304 | LIX, SHV, LCH, JAN |
-| Mississippi | 2,407 | 82 | 300 | JAN, MEG, LIX, MOB |
-| Missouri | 2,030 | 114 and the city of St. Louis | 948 | EAX, SGF, LSX, PAH, MEG, DVN |
+| Louisiana | 2,072 | 64 parishes | 304 | LIX, SHV, LCH, JAN |
+| Mississippi | 2,408 | 82 | 300 | JAN, MEG, LIX, MOB |
+| Missouri | 2,051 | 114 and the city of St. Louis | 948 | EAX, SGF, LSX, PAH, MEG, DVN |
 | Oklahoma | 3,188 | 77 | 599 | OUN, TSA, AMA, SHV |
 | Tennessee | 1,194 | 95 | 345 | OHX, MEG, MRX, HUN |
 | Texas | 6,856 | 254 | 1,228 | FWD, EWX, HGX, CRP, BRO, SJT, MAF, LUB, AMA, OUN, SHV, LCH, EPZ |
@@ -24,6 +24,7 @@ A tornado that crossed a state line is in the file of every listed state it touc
 - **Unreliable locations.** More records have an official county more than 10 miles from their position, most of them in Texas. They keep the official county, are marked on the page, and get no cities. For Arkansas each such record was studied. Here only the ones below were, where the sources themselves prove what is wrong.
 - **Tornadoes that only NCEI lists** through 2025 are left out, as for Arkansas. A comparison found up to 222 of them in the six states. Some are the same tornado under another date or place, so the number is an upper limit.
 - **Damage surveys** for 2026 fill the months for which an office has filed nothing with NCEI. Surveys marked "N/A" are shown as unrated.
+- **Surveyed tornadoes that NCEI lacks.** 24 tornadoes of 2026 were surveyed by the NWS but are not in NCEI, although their office has filed other events for that month: 21 in Missouri, two in Louisiana and one in Mississippi. 20 of them are from the Kansas City office, whose filings for the spring look unfinished. The owner approved each one after a review, and each has a note on the page. Two, in Putnam and Adair counties on June 10, are less certain than the rest. Seven more surveys without a match were left out, because they are tornadoes that are already listed under another time or as one longer track.
 - **Merged cities.** Nashville, Lynchburg and Hartsville, in Tennessee, are governed together with their counties. Their Census limits are used under their everyday names.
 
 The boundaries, populations and surveys were collected on December 25, 2026. "Last night" is the same night as for Arkansas, December 22 to 23.
@@ -49,8 +50,12 @@ These follow [`scripts/lib/neighbour-overrides.mjs`](../scripts/lib/neighbour-ov
 | Texas, 2006-12-29, SPC 1092 and 1093 | Position | Swapped | As in NCEI | NCEI 7136 and 7688. |
 | Texas, 2008-06-20, SPC 0806201421-01 | County | Walker | Waller | NCEI's text says one mile east of Monaville, which is in Waller County. |
 
+## Reviewed surveys
+
+[`scripts/lib/surveyed-tornadoes.mjs`](../scripts/lib/surveyed-tornadoes.mjs) lists those 24 tornadoes with their evidence. When NCEI lists one of them in the same place and at the same time, its record is used, and the report says that the row can go. A refresh stops when a survey was changed or withdrawn, when it touches a state that its row does not name, or when a listed tornado within 3 miles and a day has not been reviewed as another one.
+
 ## Refresh
 
 `npm run build:data -- --state TX --refresh` downloads the sources again and rebuilds one state. Only the repository owner may publish the result. The same checks stop a refresh, with minimums for each state in [`scripts/lib/states.mjs`](../scripts/lib/states.mjs). The report is saved as `.cache/build-report-TX.json`.
 
-At the yearly rollover, refresh all seven files together, so that a tornado that crossed a state line has the same record in each.
+At the yearly rollover, refresh all seven files together, so that a tornado that crossed a state line has the same record in each. Remove all rows from `surveyed-tornadoes.mjs` first: SPC then decides about that year.
