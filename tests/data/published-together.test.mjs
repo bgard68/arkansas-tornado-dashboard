@@ -40,7 +40,7 @@ const SPC_COUNTS = {
   MS: [2321, 2801, 721],
   MO: [1972, 2270, 721],
   OK: [3102, 3462, 1055],
-  TN: [1184, 1385, 605],
+  TN: [1184, 1386, 605],
   TX: [6796, 7181, 1800],
 };
 /** SPC tornadoes that are in more than one file. */

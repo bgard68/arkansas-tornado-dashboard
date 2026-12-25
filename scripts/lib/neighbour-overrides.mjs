@@ -68,6 +68,13 @@ export const NEIGHBOUR_OVERRIDES = {
       note: 'NCEI lists this tornado twice, once under Greene and once under Stone County. It is counted once, in Stone County, '
         + 'where its coordinates, its description and the NWS survey place it.',
     },
+    {
+      id: 'spc-20200423-2004230204-01', field: 'officialCounties', sourceValue: ['28113'], value: ['28005'],
+      evidence: 'NCEI 887009 is a row for Amite County, 02:07 to 02:21, ending at the Pike County line. Survey 2391576 begins "in Amite County" '
+        + 'and covers this record and 2004230220-01, which starts at that line and has the Pike County part. All but 0.02 mile of the drawn line is in Amite.',
+      note: 'SPC names Pike County. NCEI and the NWS survey place this part of the track in Amite County. '
+        + 'SPC\'s length covers the whole track, which continues as the 02:20 tornado.',
+    },
   ],
   MO: [
     {
@@ -86,6 +93,18 @@ export const NEIGHBOUR_OVERRIDES = {
       sourceValue: ['29109', '29043', '29077'], value: ['29109', '29043', '29077'],
       evidence: 'See SPC_FIXES: the Hickory County row belongs to tornado 122.',
       note: 'SPC also lists Hickory County, about 50 miles away. NCEI\'s county rows show that belongs to the 21:18 tornado.',
+    },
+    {
+      id: 'ncei-1329359', field: 'time', sourceValue: '19:46', value: '18:46',
+      evidence: 'NWS survey 2638774 starts 00:46 UTC (18:46 CST) on the same track. The storm report 2 N Gravois Mills is timed 00:51 UTC, '
+        + 'and an emergency manager reported a tree down 3 S Gravois Mills at 00:50 UTC. NCEI has the time in daylight time.',
+      note: 'NCEI gives 19:46. The NWS damage survey and storm reports put this tornado an hour earlier, so 18:46 is shown.',
+    },
+    {
+      id: 'ncei-1329360', field: 'time', sourceValue: '19:59', value: '18:59',
+      evidence: 'NWS survey 2633598 and the storm report 1 WNW Barnett are both timed 00:59 UTC (18:59 CST) on the same track. '
+        + 'NCEI has the time in daylight time, as for 1329359.',
+      note: 'NCEI gives 19:59. The NWS damage survey and a storm report put this tornado an hour earlier, so 18:59 is shown.',
     },
   ],
   OK: [{
@@ -109,6 +128,12 @@ export const NEIGHBOUR_OVERRIDES = {
     },
     { id: 'spc-19970124-58', field: 'inj', sourceValue: 0, value: 3, evidence: 'NCEI 5589731: 3 injuries.' },
     { id: 'spc-19970124-58', field: 'widYd', sourceValue: 440, value: 400, evidence: 'NCEI 5589731: 400 yards.' },
+    {
+      id: 'spc-20090410-0904100959-01', field: 'officialCounties', sourceValue: ['47085'], value: ['47083', '47085'],
+      evidence: 'NCEI 164738, filed under Humphreys: "lifted northeast of Silvertop in Houston County". The recorded end, 36.2374, -87.606, '
+        + 'and about 5 of the 12 miles are there.',
+      note: 'SPC lists only Humphreys County. NCEI\'s account says that the tornado ended in Houston County, where the recorded end is.',
+    },
   ],
   TX: [
     {
@@ -135,6 +160,13 @@ export const NEIGHBOUR_OVERRIDES = {
       id: 'spc-20080620-0806201421-01', field: 'officialCounties', sourceValue: ['48471'], value: ['48473'],
       evidence: 'NCEI 118180 says "one mile east of Monaville"; 29.95, -96.04 is in Waller County.',
       note: 'SPC and NCEI file this tornado under Walker County, but their coordinates and NCEI\'s description place it near Monaville, in Waller County.',
+    },
+    {
+      id: 'ncei-1332219', field: 'path', sourceValue: [[28.7366, -96.9158], [28.7366, -96.9158]],
+      value: [[28.7221, -96.9436], [28.7263, -96.9344], [28.7268, -96.9311], [28.7263, -96.9274]],
+      evidence: 'NCEI gives one point as start and end of a track of 1.1 miles. NWS survey 2667172 has the same time, length and text, with this line. '
+        + 'An emergency manager reported a destroyed outbuilding beside it, 3 W Dacosta, at 19:03 UTC.',
+      note: 'NCEI gives one point about a mile away. The path is from the NWS damage survey.',
     },
   ],
 };
