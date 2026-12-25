@@ -52,12 +52,15 @@ These follow [`scripts/lib/neighbour-overrides.mjs`](../scripts/lib/neighbour-ov
 | Tennessee, 2002-11-09, SPC 904 | Time, start, path | As in SPC's main row | As in the Arkansas file | See [the Arkansas corrections](DATA.md). |
 | Tennessee, 1997-01-24, SPC 50 and 58 | County, injuries, width | Swapped | Wilson, 0, 440 yd for 50; Bedford, 3, 400 yd for 58 | NCEI 5589119 and 5589731. |
 | Tennessee, 2009-04-10, SPC 0904100959-01 | County | Humphreys | Humphreys and Houston | NCEI 164738 says that it lifted in Houston County, where the recorded end is. |
+| Tennessee, 2009-10-09, SPC 0910091312-01 | County | Robertson | Robertson and Davidson | NCEI 192715 says that it continued into Davidson County, where the recorded end is. Nashville is listed with it, because its limits cover most of that county. |
 | Tennessee, 2026-08-01, NCEI 1374933 and 1348506 | Length | 2.01 miles, two rows that overlap | 1.77 miles | Survey 2758864 gives 1.77 miles for the whole track. |
 | Texas, 1980-05-28, SPC 324 | County | Hale | Hansford | NCEI names Hansford, where the position is. |
 | Texas, 1982-05-11, SPC 271 | Time zone | Unknown | CST | It fits SPC's numbering, which is in time order. NCEI does not know the zone either. |
 | Texas, 2006-12-29, SPC 1092 and 1093 | Position | Swapped | As in NCEI | NCEI 7136 and 7688. |
 | Texas, 2008-06-20, SPC 0806201421-01 | County | Walker | Waller | NCEI's text says one mile east of Monaville, which is in Waller County. |
+| Texas, 2010-05-14, SPC 1005141156-01 | County | Winkler | Winkler and Ector | NCEI 235469 says that it moved into Ector County, where the recorded end is. |
 | Texas, 2026-05-01, NCEI 1332219 | Path | One point | The survey's line | Survey 2667172 has the same time, length and text, about a mile from NCEI's point. |
+| Texas, 2026-05-26, NCEI 1340662 | Time | 09:20 | 21:20 | NCEI's own text says late night. Survey 2687581 and the tornado report give 21:20. |
 
 ## Reviewed surveys
 
@@ -76,6 +79,6 @@ These four kinds of error do not stop the build. Look for them before publishing
 - A tornado listed in the wrong county, or in too few. The report has two lists: `county-rows-refused`, where NCEI names a county that the record does not have, and `county-path-only`, where a drawn line enters a county that is not listed. The first is short, so read all of it. In the second, read NCEI's account for the longest stretches and for lines that start or end in the unlisted county.
 - Rows of NCEI that were joined although both begin in the same place. Their lengths add up to too much.
 
-Then follow [the review record](REVIEWS.md#the-six-corrections-of-december-25): two sources that agree, a row with evidence and a note, and the owner's approval.
+Then follow [the review record](REVIEWS.md#the-corrections-of-december-25): two sources that agree, a row with evidence and a note, and the owner's approval.
 
 At the yearly rollover, remove all rows from `surveyed-tornadoes.mjs` first: SPC then decides about that year.

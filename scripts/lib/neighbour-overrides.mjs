@@ -135,6 +135,13 @@ export const NEIGHBOUR_OVERRIDES = {
       note: 'SPC lists only Humphreys County. NCEI\'s account says that the tornado ended in Houston County, where the recorded end is.',
     },
     {
+      id: 'spc-20091009-0910091312-01', field: 'officialCounties', sourceValue: ['47147'], value: ['47037', '47147'],
+      evidence: 'NCEI 192715, filed under Robertson: "continued on a 1.82 mile path east-northeast into Davidson County". It describes damaged trailers there. '
+        + 'The recorded end, 36.375, -86.7657, and about 1.4 of the 1.8 miles are in Davidson, inside the merged limits of Nashville.',
+      note: 'SPC lists only Robertson County. NCEI\'s account says that the tornado continued into Davidson County, where the recorded end is. '
+        + 'Nashville is listed because its limits cover most of Davidson County.',
+    },
+    {
       id: 'ncei-1374933', field: 'lenMi', sourceValue: 2.01, value: 1.77,
       evidence: 'NCEI\'s rows 1374933 (Bledsoe, 0.26 miles) and 1348506 (Cumberland, 1.75 miles) both begin in Bledsoe County, so their sum counts '
         + 'the first part twice. NWS survey 2758864: "The total path length of the tornado was 1.77 miles." Survey 2758849 has the whole line.',
@@ -173,6 +180,18 @@ export const NEIGHBOUR_OVERRIDES = {
       evidence: 'NCEI gives one point as start and end of a track of 1.1 miles. NWS survey 2667172 has the same time, length and text, with this line. '
         + 'An emergency manager reported a destroyed outbuilding beside it, 3 W Dacosta, at 19:03 UTC.',
       note: 'NCEI gives one point about a mile away. The path is from the NWS damage survey.',
+    },
+    {
+      id: 'ncei-1340662', field: 'time', sourceValue: '09:20', value: '21:20',
+      evidence: 'NCEI\'s own account says "during the late night hours of May 26th". NWS survey 2687581 starts 03:20 UTC (21:20 CST) on the same track, '
+        + 'and NCEI 1340774 has the storm\'s wind at New Berlin at 21:25.',
+      note: 'NCEI gives 09:20. Its own account says late night, and the NWS damage survey and a storm report give 21:20, so 21:20 is shown.',
+    },
+    {
+      id: 'spc-20100514-1005141156-01', field: 'officialCounties', sourceValue: ['48495'], value: ['48135', '48495'],
+      evidence: 'NCEI 235469, filed under Winkler: "moved east northeast into western Ector County". The recorded end, 31.7931, -102.7788, '
+        + 'and about 2.5 of the 3 miles are there. The Ector tornado of 12:15 (NCEI 235492) is a separate one.',
+      note: 'SPC lists only Winkler County. NCEI\'s account says that the tornado moved into Ector County, where the recorded end is.',
     },
   ],
 };
