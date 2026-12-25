@@ -90,12 +90,16 @@ function fits(tornado, parts) {
 
 const singleLines = (surveys) => surveys.map((survey) => [survey]);
 
-/** Pairs where the second line starts where and after the first ends: one track surveyed in two parts. */
+/**
+ * Pairs where the second line starts where and after the first ends: one track surveyed in two parts.
+ * A second line that starts where the first starts is not a continuation; joined, the path would run back.
+ */
 function joinedLines(surveys) {
   return surveys.flatMap((first) => surveys
     .filter((next) => next !== first && next.epoch >= first.epoch
       && minutesBetween(next.epoch, first.epoch) <= MATCH.countyLineMinutes
-      && distanceMiles(first.path.at(-1), next.path[0]) <= MATCH.surveyMiles)
+      && distanceMiles(first.path.at(-1), next.path[0]) <= MATCH.surveyMiles
+      && distanceMiles(first.path[0], next.path[0]) > MATCH.sameStartMiles)
     .map((next) => [first, next]));
 }
 

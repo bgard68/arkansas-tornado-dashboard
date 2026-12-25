@@ -123,6 +123,20 @@ test('a track surveyed in two parts gets both lines, in order', () => {
   }
 });
 
+test('a survey of the first stretch is not put in front of one that covers the whole track', () => {
+  // A quarter of a mile, so its end is within reach of the other survey's start.
+  const stretch = surveyFeature({ id: 1, path: [LINE[0], [34.1009, -93.8955]] });
+  // Drawn by hand, the two starts are a few feet apart, so the stretch begins closer to the listed start.
+  const [[lat, lon], ...rest] = LINE;
+  const path = [[lat + 0.00001, lon], ...rest];
+  const whole = surveyFeature({ id: 2, path });
+  for (const features of [[stretch, whole], [whole, stretch]]) {
+    const { tornadoes, unused } = attach([tornadoRecord()], ...features);
+    assert.deepEqual(tornadoes[0].path, path, 'the path does not run back to its start');
+    assert.deepEqual(unused.map(({ objectId }) => objectId), ['1']);
+  }
+});
+
 test('a tornado listed by NCEI that began in Oklahoma takes the survey of the whole track', () => {
   const rows = [
     nceiRow({ EVENT_ID: '1', STATE: 'OKLAHOMA', CZ_FIPS: '1', BEGIN_LON: '-94.1', END_LON: '-94', END_DATE_TIME: '07-MAR-26 12:05:00' }),

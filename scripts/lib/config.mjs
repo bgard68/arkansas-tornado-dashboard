@@ -55,6 +55,8 @@ export const MATCH = {
   /** Both ends this close, up to three days apart: the same tornado, with a wrong survey date. */
   sameTrackMiles: 0.2,
   sameTrackMinutes: 3 * 24 * 60,
+  /** Two survey lines that start this close together overlap: one is a part of the other, not its continuation. */
+  sameStartMiles: 0.01,
   /** A listed tornado this close to a survey that was reviewed as missing from the lists needs a new review. */
   reviewedSurveyMiles: 3,
   reviewedSurveyMinutes: 24 * 60,

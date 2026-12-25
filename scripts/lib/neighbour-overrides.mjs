@@ -134,6 +134,12 @@ export const NEIGHBOUR_OVERRIDES = {
         + 'and about 5 of the 12 miles are there.',
       note: 'SPC lists only Humphreys County. NCEI\'s account says that the tornado ended in Houston County, where the recorded end is.',
     },
+    {
+      id: 'ncei-1374933', field: 'lenMi', sourceValue: 2.01, value: 1.77,
+      evidence: 'NCEI\'s rows 1374933 (Bledsoe, 0.26 miles) and 1348506 (Cumberland, 1.75 miles) both begin in Bledsoe County, so their sum counts '
+        + 'the first part twice. NWS survey 2758864: "The total path length of the tornado was 1.77 miles." Survey 2758849 has the whole line.',
+      note: 'NCEI\'s two county rows overlap and add up to 2.01 miles. The length shown is from the NWS damage survey.',
+    },
   ],
   TX: [
     {
