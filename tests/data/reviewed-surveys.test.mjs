@@ -37,6 +37,11 @@ test('a reviewed survey becomes a preliminary tornado with a note', () => {
   assert.deepEqual(ofKind(report, 'survey-not-listed'), []);
 });
 
+test('the ends of a short track may round to one point', () => {
+  const path = [[34.10001, -93.95001], [34.10002, -93.95002]];
+  assert.equal(draw({ survey: { path }, row: { line: lineCode(path) } }).tornadoes.length, 1);
+});
+
 test('a survey without a row stays in the report', () => {
   const others = [surveyFeature({ id: 9, path: LINE }), surveyFeature({ id: 10, path: [[34.7, -93.9], [34.7, -93.8]] })];
   const { tornadoes, report } = draw({ features: others });
