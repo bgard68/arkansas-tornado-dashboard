@@ -26,7 +26,7 @@ For a total, use the page for all states (`?state=ALL`) and not the sum of the s
 - **Unreliable locations.** More records have an official county more than 10 miles from their position, most of them in Texas. They keep the official county, are marked on the page, and get no cities. For Arkansas each such record was studied. Here only the ones below were, where the sources themselves prove what is wrong.
 - **Tornadoes that only NCEI lists** through 2025 are left out, as for Arkansas. A comparison found up to 222 of them in the six states. Some are the same tornado under another date or place, so the number is an upper limit.
 - **Damage surveys** for 2026 fill the months for which an office has filed nothing with NCEI. Surveys marked "N/A" are shown as unrated.
-- **Surveyed tornadoes that NCEI lacks.** 24 tornadoes of 2026 were surveyed by the NWS but are not in NCEI, although their office has filed other events for that month: 21 in Missouri, two in Louisiana and one in Mississippi. 20 of them are from the Kansas City office, whose filings for the spring look unfinished. The owner approved each one after a review, and each has a note on the page. Two, in Putnam and Adair counties on June 10, are less certain than the rest. Seven more surveys without a match were left out, because they are tornadoes that are already listed under another time or as one longer track.
+- **Surveyed tornadoes that NCEI lacks.** 24 tornadoes of 2026 were surveyed by the NWS but are not in NCEI, although their office has filed other events for that month: 21 in Missouri, two in Louisiana and one in Mississippi. 20 of them are from the Kansas City office, whose filings for the spring look unfinished. The owner approved each one after a review, and each has a note on the page. Two, in Putnam and Adair counties on June 10, are less certain than the rest. Seven more surveys were not added, because they are tornadoes that are already listed. Three of them now supply the line of a corrected record.
 - **Landspouts filed as wind** are left out, as for Arkansas. Most of them are in West Texas, so weak tornadoes since 2021 are undercounted there. [DATA.md](DATA.md#limits) has the numbers.
 - **Merged cities.** Nashville, Lynchburg and Hartsville, in Tennessee, are governed together with their counties. Their Census limits are used under their everyday names.
 
@@ -69,11 +69,11 @@ These follow [`scripts/lib/neighbour-overrides.mjs`](../scripts/lib/neighbour-ov
 
 Refresh all seven files together, at the yearly rollover and at any other time, so that a tornado that crossed a state line has the same record in each and all files are about the same dates and night. Otherwise the tests can fail, because the page for all states could not join them.
 
-No check finds these four kinds of error. Look for them before publishing a refresh:
+These four kinds of error do not stop the build. Look for them before publishing a refresh:
 
-- A survey in the report as `survey-not-listed` that lies on a listed tornado but has another time. If they are whole hours apart, one clock is probably wrong. The same goes for a matched survey whose time is listed under `survey-differs`.
+- A survey in the report as `survey-not-listed` that lies on a listed tornado but has another time. If they are whole hours apart, one clock is probably wrong. The same goes for a matched survey whose time is listed under `survey-differs`, and for a tornado listed under `track-without-report`.
 - A tornado of the current year that NCEI gives as one point with a length of a mile or more.
-- A tornado drawn as a straight line that ends in a county it does not list. Read NCEI's account of it.
+- A tornado listed in the wrong county, or in too few. The report has two lists: `county-rows-refused`, where NCEI names a county that the record does not have, and `county-path-only`, where a drawn line enters a county that is not listed. The first is short, so read all of it. In the second, read NCEI's account for the longest stretches and for lines that start or end in the unlisted county.
 - Rows of NCEI that were joined although both begin in the same place. Their lengths add up to too much.
 
 Then follow [the review record](REVIEWS.md#the-six-corrections-of-december-25): two sources that agree, a row with evidence and a note, and the owner's approval.

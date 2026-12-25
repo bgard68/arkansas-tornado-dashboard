@@ -137,6 +137,16 @@ test('a survey of the first stretch is not put in front of one that covers the w
   }
 });
 
+test('a short first survey is still joined to one that starts near it, but not in the same place', () => {
+  const [[lat, lon], ...rest] = LINE;
+  const next = [lat + 0.07 * MILE, lon];
+  const first = surveyFeature({ id: 1, path: [LINE[0], next] });
+  const second = surveyFeature({ id: 2, path: [next, ...rest], at: '2026-03-07T18:01:00Z' });
+  const { tornadoes, unused } = attach([tornadoRecord()], first, second);
+  assert.deepEqual(tornadoes[0].path[0], LINE[0], 'the first survey is part of the path');
+  assert.deepEqual(unused, []);
+});
+
 test('a tornado listed by NCEI that began in Oklahoma takes the survey of the whole track', () => {
   const rows = [
     nceiRow({ EVENT_ID: '1', STATE: 'OKLAHOMA', CZ_FIPS: '1', BEGIN_LON: '-94.1', END_LON: '-94', END_DATE_TIME: '07-MAR-26 12:05:00' }),
