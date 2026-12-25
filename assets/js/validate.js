@@ -82,6 +82,10 @@
     return multiState === true && typeof part === 'object' && FIGURE_RULES.every(([, passes]) => passes(part));
   }
 
+  /** Totals add up shares by these names, so a file may hold only its own state's. */
+  const hasOtherPart = (shareKey, tornado) => [...Core.STATES, Core.ALL_STATES].map(Core.shareKey)
+    .some((key) => key !== shareKey && key in tornado);
+
   const tornadoRules = (shareKey, window, fipsSet, geoidSet) => [
     ['id', (t) => isText(t.id)],
     ['date', (t) => isDate(t.date) && t.date >= window.start && t.date <= window.end],
@@ -90,6 +94,7 @@
       && t.year === Number(t.date.slice(0, 4)) && t.month === Number(t.date.slice(5, 7))],
     ...FIGURE_RULES,
     [shareKey, (t) => hasValidPart(t.multiState, t[shareKey])],
+    ['share of another state', (t) => !hasOtherPart(shareKey, t)],
     ['notes', hasValidNotes],
     ['locationConflict', (t) => t.locationConflict === undefined || typeof t.locationConflict === 'boolean'],
     ['geom', (t) => GEOMETRIES.has(t.geom) && (t.geom === 'point') === t.point],

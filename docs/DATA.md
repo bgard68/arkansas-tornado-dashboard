@@ -153,7 +153,9 @@ You need Node.js and a copy of the repository. Run the commands in its main fold
 | `npm run build:data` | Rebuilds from the downloads in `.cache/`, and downloads only what is missing |
 | `npm run check` | Runs every check that must pass before publishing |
 
-The build prints a report of every record that was joined, matched, excluded, rejected or in conflict, and saves it as `.cache/build-report.json`. Read it before you commit the data file.
+The build prints a report of every record that was joined, matched, excluded, rejected or in conflict, and saves it as `.cache/build-report.json`. Read it before you commit.
+
+Refresh all seven states for the same night and commit their files together. The page for all states joins them, so the tests stop a mix of nights, dates or different records of one tornado.
 
 The tests check the reviewed corrections and the format of the data file. They do not compare the file with the sources: only a rebuild from the sources proves that it is current.
 
@@ -181,11 +183,11 @@ In the current year and the year SPC takes over, ids can change. Tornadoes whose
 3. Run `npm run build:data`, without `--refresh` so that it uses the same downloads, and with the same `--night` if you gave one.
 4. Run `git diff data/tornado-data.js`. Each record has its own line, so the diff shows exactly which tornadoes were removed or changed. Confirm each loss in the report and at the source. If you cannot, run `git restore data/tornado-data.js`, undo the limits as in step 5, and stop.
 5. Set each limit back to its old value by hand. Do not use `git restore` on `config.mjs`: during a yearly rollover it would also undo the new `SPC_LAST_YEAR` and `DEFAULT_NIGHT`. Check that `git diff HEAD -- scripts/lib/config.mjs` shows no change in `SANITY`, and run `npm run check`, which fails if a limit is still raised.
-6. Show the owner exactly which records were removed or changed. Only after they approve, commit the data file by itself, or together with the rollover's own changes during a yearly rollover.
+6. Show the owner exactly which records were removed or changed. Only after they approve, commit the data files by themselves, or together with the rollover's own changes during a yearly rollover.
 
 ### Undo a refresh
 
-Commit the data file by itself. To go back, run `git revert <commit>` for that commit and push. The site then publishes the previous data.
+Commit the seven data files together and nothing else. To go back, run `git revert <commit>` for that commit and push. The site then publishes the previous data.
 
 ### Yearly rollover
 
@@ -195,6 +197,6 @@ When SPC has published the finished year, and NCEI and the storm reports for the
 
 1. In `scripts/lib/config.mjs`, set `SPC_LAST_YEAR` to the year SPC has published, and `DEFAULT_NIGHT` to a night that ends in the following year. The SPC addresses and the 50-year window (`YEARS_COVERED`) follow from these.
 2. Review the rows in `scripts/lib/overrides.mjs` and `scripts/lib/neighbour-overrides.mjs` whose `id` starts with `ncei-`. SPC now lists those tornadoes under new ids, and the build stops until each row is updated or removed. Remove the rows in `scripts/lib/surveyed-tornadoes.mjs`.
-3. Update the years in `index.html`, `package.json`, `README.md`, `docs/OTHER-STATES.md` and this file, and the tests that look up tornadoes of the finished year by their old ids.
+3. Update the years in `index.html`, `package.json`, `README.md`, `docs/OTHER-STATES.md` and this file, the tests that look up tornadoes of the finished year by their old ids, and the counts in `tests/data/published-together.test.mjs`.
 4. Refresh, read the report, and run `npm run check`. If the refresh stops because a tornado or a path's detail is gone, follow "Accepting a genuine removal" above.
 5. Commit all of these changes together, once the owner approves. To undo a rollover, revert that whole commit.

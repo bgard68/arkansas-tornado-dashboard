@@ -100,10 +100,10 @@ You need Node.js 22.13 or later and [gitleaks](https://github.com/gitleaks/gitle
 
 **Refresh the data.** Only the repository owner may update the published data.
 
-1. Run `npm run build:data -- --refresh`. Add `--state TX` for a state other than Arkansas, and `--night YYYY-MM-DD` to choose which night counts as the last one.
-2. Read the report it prints. It lists every record that was rejected, matched or in conflict. If a check fails, the existing data file is left as it was.
+1. Run `npm run build:data -- --refresh` for Arkansas, and again with `--state` LA, MS, MO, OK, TN and TX. Refresh all seven for the same night, because the page for all states joins them. Add `--night YYYY-MM-DD` to choose which night counts as the last one.
+2. Read the report it prints. It lists every record that was rejected, matched or in conflict. If a check fails, that state's data file is left as it was.
 3. Run `npm run check`, open `index.html`, and review the diff. Each tornado is on its own line.
-4. Commit the data file by itself, so that it can be undone by itself.
+4. Commit the seven data files together and nothing else, so that they can be undone together.
 
 **Deploy.** A push to `main` updates the live site only if it changes `index.html`, `assets/`, `vendor/` or a data file, and only after `npm run check` passes there. Changes to documentation, tests, tooling or workflows deploy nothing. The **Deploy site** workflow can also be started by hand.
 

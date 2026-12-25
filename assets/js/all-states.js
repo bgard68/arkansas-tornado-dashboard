@@ -1,6 +1,7 @@
 // Joins the data files of all states into one data set. Pure code, no DOM.
 // A tornado that crossed a state line is in the file of every state it touched, under the same
-// id. Here it becomes one record. What two files should agree on is compared, never picked.
+// id. Here it becomes one record. What two files should agree on is compared, never picked,
+// except the text about the sources, which the page gives for each state.
 (() => {
   'use strict';
   const Core = (globalThis.TornadoCore ??= {});

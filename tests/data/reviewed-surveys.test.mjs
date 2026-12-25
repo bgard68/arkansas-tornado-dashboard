@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { filingKey } from '../../scripts/lib/ncei.mjs';
 import { createReport } from '../../scripts/lib/report.mjs';
-import { SURVEY_NOTE } from '../../scripts/lib/reviewed-surveys.mjs';
+import { lineCode, SURVEY_NOTE } from '../../scripts/lib/reviewed-surveys.mjs';
 import { deserialize } from '../../scripts/lib/serialize.mjs';
 import { ARKANSAS, STATE_CODES, stateProfile } from '../../scripts/lib/states.mjs';
 import { SURVEYED_TORNADOES } from '../../scripts/lib/surveyed-tornadoes.mjs';
@@ -17,8 +17,8 @@ const LINE = [[34.1, -93.95], [34.1, -93.85]];
 const FILED = new Set([filingKey('LZK', '202603')]);
 /** A row that describes surveyFeature({ id: 9, path: LINE }). */
 const ROW = {
-  id: '9', name: 'Test', states: ['AR'], date: '2026-03-07', time: '12:00', ef: 1, lenMi: 5.7,
-  from: LINE[0], to: LINE[1], evidence: 'A reason.', distinctFrom: [],
+  id: '9', name: 'Test', states: ['AR'], date: '2026-03-07', time: '12:00', ef: 1, inj: 0, fat: 0, lenMi: 5.7, widYd: 100,
+  line: lineCode(LINE), evidence: 'A reason.', distinctFrom: [],
 };
 
 function draw({ row = {}, survey = {}, listed = [], filed = FILED, features = [surveyFeature({ id: 9, path: LINE, ...survey })] } = {}) {
@@ -35,11 +35,6 @@ test('a reviewed survey becomes a preliminary tornado with a note', () => {
   assert.deepEqual(tornadoes.map(({ id, prelim, source, notes }) => [id, prelim, source, notes]), [['dat-9', true, 'dat', [SURVEY_NOTE]]]);
   assert.deepEqual(ofKind(report, 'added-after-review').map(({ id }) => id), ['9']);
   assert.deepEqual(ofKind(report, 'survey-not-listed'), []);
-});
-
-test('the ends of a short track may round to one point', () => {
-  const path = [[34.101, -93.951], [34.102, -93.949]];
-  assert.equal(draw({ survey: { path }, row: { to: LINE[0] } }).tornadoes.length, 1);
 });
 
 test('a survey without a row stays in the report', () => {
@@ -76,7 +71,8 @@ test('a line that crosses a listed one is close to it, however far apart the end
 });
 
 test('a changed or missing survey stops the build', () => {
-  for (const survey of [{ efscale: 'EF2' }, { length: 5.8 }, { at: '2026-03-07T18:05:00Z' }, { at: '2026-03-08T18:00:00Z' },
+  for (const survey of [{ efscale: 'EF2' }, { length: 5.8 }, { width: 150 }, { injuries: 1 }, { fatalities: 1 },
+    { path: [LINE[0], [34.11, -93.9], LINE[1]] }, { at: '2026-03-07T18:05:00Z' }, { at: '2026-03-08T18:00:00Z' },
     { path: [[34.12, -93.95], [34.1, -93.85]] }, { path: [[34.1, -93.95], [34.1, -93.8]] }]) {
     assert.throws(() => draw({ survey }), /Survey 9 \(Test\) now has/, JSON.stringify(survey));
   }
@@ -97,6 +93,34 @@ test('a row of a year that SPC covers stops the build', () => {
 const REPO = new URL('../../', import.meta.url);
 const files = STATE_CODES.map((code) => [code, deserialize(readFileSync(new URL(stateProfile(code).output, REPO), 'utf8')).tornadoes]);
 
+/** The counties of each, and how many cities. */
+const PLACES = {
+  2571610: ['22079', 0],
+  2573976: ['29095', 1],
+  2583189: ['28065', 1],
+  2620772: ['22103', 0],
+  2626781: ['29083', 1],
+  2627173: ['29083', 1],
+  2641172: ['29037', 2],
+  2642381: ['29047', 1],
+  2642382: ['29075', 1],
+  2649172: ['29047', 1],
+  2649173: ['29047 29049', 0],
+  2660780: ['29041 29089 29195', 3],
+  2663981: ['29175', 1],
+  2665972: ['29041 29175', 1],
+  2677574: ['29117', 0],
+  2677575: ['29115', 0],
+  2677576: ['29115', 0],
+  2681584: ['29003', 1],
+  2713983: ['29047 29095', 4],
+  2713987: ['29047', 1],
+  2713990: ['29171', 0],
+  2713991: ['29001', 0],
+  2759572: ['29015', 0],
+  2823975: ['29227', 0],
+};
+
 test('the list holds the 24 tornadoes the owner approved, each with its evidence', () => {
   assert.equal(new Set(SURVEYED_TORNADOES.map(({ id }) => id)).size, 24);
   const perState = Object.groupBy(SURVEYED_TORNADOES, ({ states }) => states.join());
@@ -105,12 +129,14 @@ test('the list holds the 24 tornadoes the owner approved, each with its evidence
 });
 
 test('each is published once, with its note, in the states it touches and no other', () => {
-  for (const { id, states, date, time, ef } of SURVEYED_TORNADOES) {
+  for (const { id, states, date, time, ef, line } of SURVEYED_TORNADOES) {
     const found = files.flatMap(([code, tornadoes]) => tornadoes.filter((entry) => entry.id === `dat-${id}`).map((entry) => [code, entry]));
     assert.deepEqual(found.map(([code]) => code), states, id);
     const [[, tornado]] = found;
     assert.deepEqual([tornado.date, tornado.time, tornado.ef, tornado.inj, tornado.fat, tornado.prelim], [date, time, ef, 0, 0, true], id);
     assert.ok(tornado.notes.includes(SURVEY_NOTE), id);
+    assert.equal(lineCode(tornado.path), line, id);
+    assert.deepEqual([tornado.counties.join(' '), tornado.cities.length], PLACES[id], id);
   }
 });
 

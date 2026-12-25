@@ -92,6 +92,16 @@ test('the share of a border tornado must be under the code of the data\'s own st
   assert.match(Core.validateData(data).problems[0], /tornadoes row 3: bad tx/);
 });
 
+test('a share under the name of another state or of all states is refused', () => {
+  for (const key of ['ar', 'la', 'all']) {
+    for (const part of [null, { ef: 1, inj: 5, fat: 0, lenMi: 1, widYd: 10 }]) {
+      const data = sampleFor('TX');
+      data.tornadoes[2][key] = part;
+      assert.deepEqual(Core.validateData(data).problems, ['tornadoes row 3: bad share of another state'], key);
+    }
+  }
+});
+
 test('all states can be asked for, but are not a state', () => {
   for (const search of ['?state=ALL', '?state=all', '?x=1&state=All']) assert.equal(Core.stateFromQuery(search), 'ALL');
   assert.equal(Core.queryForState('ALL'), '?state=ALL');

@@ -199,7 +199,6 @@ label {
   background: transparent;
   color: var(--ink-2);
   font-size: 14px;
-  white-space: nowrap;
 }
 
 .tabs button[aria-selected="true"] {

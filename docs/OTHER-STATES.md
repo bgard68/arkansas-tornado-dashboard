@@ -54,12 +54,12 @@ These follow [`scripts/lib/neighbour-overrides.mjs`](../scripts/lib/neighbour-ov
 
 ## Reviewed surveys
 
-[`scripts/lib/surveyed-tornadoes.mjs`](../scripts/lib/surveyed-tornadoes.mjs) lists those 24 tornadoes with their evidence. When NCEI lists one of them in the same place and at the same time, its record is used, and the report says that the row can go. A refresh stops when a survey was changed or withdrawn, when it touches a state that its row does not name, or when a listed tornado within 3 miles and a day has not been reviewed as another one.
+[`scripts/lib/surveyed-tornadoes.mjs`](../scripts/lib/surveyed-tornadoes.mjs) lists those 24 tornadoes with their evidence. When NCEI lists one of them in the same place and at the same time, its record is used, and the report says that the row can go. A refresh stops when a survey was withdrawn, when its time, rating, casualties, length, width or line changed, when it touches a state that its row does not name, or when a listed tornado within 3 miles and a day has not been reviewed as another one.
 
 ## Refresh
 
 `npm run build:data -- --state TX --refresh` downloads the sources again and rebuilds one state. Only the repository owner may publish the result. The same checks stop a refresh, with minimums for each state in [`scripts/lib/states.mjs`](../scripts/lib/states.mjs). The report is saved as `.cache/build-report-TX.json`.
 
-Refresh all seven files together, at the yearly rollover and at any other time, so that a tornado that crossed a state line has the same record in each and all files are about the same dates and night. Otherwise the tests fail, because the page for all states could not join them.
+Refresh all seven files together, at the yearly rollover and at any other time, so that a tornado that crossed a state line has the same record in each and all files are about the same dates and night. Otherwise the tests can fail, because the page for all states could not join them.
 
 At the yearly rollover, remove all rows from `surveyed-tornadoes.mjs` first: SPC then decides about that year.

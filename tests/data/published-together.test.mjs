@@ -33,6 +33,48 @@ function recount() {
   return total;
 }
 
+/** SPC tornadoes of each state, with their entries of counties and of cities. SPC's list only changes once a year. */
+const SPC_COUNTS = {
+  AR: [1664, 1993, 710],
+  LA: [2008, 2222, 587],
+  MS: [2321, 2801, 721],
+  MO: [1972, 2270, 721],
+  OK: [3102, 3462, 1055],
+  TN: [1184, 1385, 605],
+  TX: [6796, 7181, 1800],
+};
+/** SPC tornadoes that are in more than one file. */
+const SPC_SHARED = {
+  'AR+LA': 13,
+  'AR+OK': 30,
+  'AR+OK+TX': 1,
+  'AR+TX': 4,
+  'AR+MO': 13,
+  'AR+TN': 5,
+  'AR+MS': 5,
+  'AR+MO+TN': 1,
+  'LA+TX': 19,
+  'LA+MS': 18,
+  'MS+TN': 6,
+  'MO+OK': 6,
+  'MO+TN': 2,
+  'OK+TX': 30,
+};
+
+test('no SPC tornado, county or city is missing from any file, nor a border tornado from one of its files', () => {
+  const statesOf = new Map();
+  const counts = {};
+  for (const { code, data } of files) {
+    const listed = data.tornadoes.filter(({ source }) => source === 'spc');
+    const entries = (field) => listed.reduce((total, tornado) => total + tornado[field].length, 0);
+    counts[code] = [listed.length, entries('counties'), entries('cities')];
+    for (const { id } of listed) statesOf.set(id, [...(statesOf.get(id) ?? []), code]);
+  }
+  assert.deepEqual(counts, SPC_COUNTS);
+  const shared = Object.groupBy([...statesOf.values()].filter((codes) => codes.length > 1), (codes) => codes.join('+'));
+  assert.deepEqual(Object.fromEntries(Object.entries(shared).map(([codes, { length }]) => [codes, length])), SPC_SHARED);
+});
+
 test('the totals of all states equal a separate count from the files', () => {
   const { count, strong, deaths, injuries } = Core.summarize(joined.tornadoes);
   assert.deepEqual({ count, strong, deaths, injuries }, recount());

@@ -1,13 +1,18 @@
 // Decides which rows of surveyed-tornadoes.mjs become tornadoes, and stops when a row needs a new review.
+import { createHash } from 'node:crypto';
 import { MATCH, SPC_LAST_YEAR } from './config.mjs';
-import { distanceMiles, pointToPathMiles, roundPath, samplePath } from './geometry.mjs';
+import { pointToPathMiles, roundPath, samplePath } from './geometry.mjs';
 import { epochToCst, minutesBetween } from './time.mjs';
 
 export const SURVEY_NOTE = 'This tornado is from an NWS damage survey. NCEI does not list it yet.';
 
-/** The precision of the ends in a row; surveys give many more decimals. */
-const END_DECIMALS = 2;
+/** The precision of published lines, about 30 feet. */
+const LINE_DECIMALS = 4;
 const SAMPLE_MILES = 0.25;
+
+/** A short code that changes when any point of the line moves. */
+export const lineCode = (path) => (
+  createHash('sha256').update(JSON.stringify(roundPath(path, LINE_DECIMALS))).digest('hex').slice(0, 12));
 
 const milesApart = (path, other) => Math.min(
   ...samplePath(path, SAMPLE_MILES).map((point) => pointToPathMiles(point, other)),
@@ -19,14 +24,10 @@ const stop = (row, reason) => {
 
 function checkUnchanged(row, survey) {
   const { date, time } = epochToCst(survey.epoch);
-  // One by one, because the two ends of a short track round to the same point.
-  const [[from], [to]] = [survey.path[0], survey.path.at(-1)].map((point) => roundPath([point], END_DECIMALS));
-  const found = { date, time, ef: survey.ef, lenMi: survey.lenMi };
+  const { ef, inj, fat, lenMi, widYd, path } = survey;
+  const found = { date, time, ef, inj, fat, lenMi, widYd, line: lineCode(path) };
   for (const [field, value] of Object.entries(found)) {
     if (row[field] !== value) stop(row, `now has ${field} ${JSON.stringify(value)}`);
-  }
-  for (const [field, point] of Object.entries({ from, to })) {
-    if (distanceMiles(row[field], point) > 0) stop(row, `now has another ${field} point`);
   }
 }
 
@@ -56,7 +57,7 @@ export function pickReviewed({ surveys, unlisted, tornadoes }, state, report) {
     checkUnchanged(row, survey);
     if (!unlisted.includes(survey)) {
       report.add('surveyed-row-not-needed', {
-        source: 'dat', id: row.id, reason: 'a listed tornado now has this survey line, or its office has nothing filed; remove the row',
+        source: 'dat', id: row.id, reason: 'not needed: a listed tornado has this survey line, its office has nothing filed, or it is after the night shown',
       });
       continue;
     }
