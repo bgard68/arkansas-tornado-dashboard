@@ -27,6 +27,7 @@ For a total, use the page for all states (`?state=ALL`) and not the sum of the s
 - **Tornadoes that only NCEI lists** through 2025 are left out, as for Arkansas. A comparison found up to 222 of them in the six states. Some are the same tornado under another date or place, so the number is an upper limit.
 - **Damage surveys** for 2026 fill the months for which an office has filed nothing with NCEI. Surveys marked "N/A" are shown as unrated.
 - **Surveyed tornadoes that NCEI lacks.** 24 tornadoes of 2026 were surveyed by the NWS but are not in NCEI, although their office has filed other events for that month: 21 in Missouri, two in Louisiana and one in Mississippi. 20 of them are from the Kansas City office, whose filings for the spring look unfinished. The owner approved each one after a review, and each has a note on the page. Two, in Putnam and Adair counties on June 10, are less certain than the rest. Seven more surveys without a match were left out, because they are tornadoes that are already listed under another time or as one longer track.
+- **Landspouts filed as wind** are left out, as for Arkansas. Most of them are in West Texas, so weak tornadoes since 2021 are undercounted there. [DATA.md](DATA.md#limits) has the numbers.
 - **Merged cities.** Nashville, Lynchburg and Hartsville, in Tennessee, are governed together with their counties. Their Census limits are used under their everyday names.
 
 The boundaries, populations and surveys were collected on December 25, 2026. "Last night" is the same night as for Arkansas, December 22 to 23.

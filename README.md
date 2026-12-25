@@ -64,7 +64,7 @@ Keep these limits in mind:
 - **Ratings before February 2007** used the original F scale. A tornado's own details show F; the filters, totals and legend use EF for both.
 - **Deaths and injuries belong to a whole tornado,** not to each county or city it crossed. Do not add them up across places.
 
-[docs/DATA.md](docs/DATA.md) explains how the records are selected, matched and checked.
+[docs/DATA.md](docs/DATA.md) explains how the records are selected, matched and checked. [docs/REVIEWS.md](docs/REVIEWS.md) records the reviews: what they found, what was fixed, and what was not and why.
 
 ## Architecture
 

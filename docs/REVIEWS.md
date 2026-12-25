@@ -1,0 +1,218 @@
+# Review record
+
+This records who reviewed the dashboard and its data from December 23 to 25, 2026, their main findings, what was fixed, what was not, and why.
+
+**The reviewers were AI agents.** Each was given a role, such as "senior data scientist", and worked separately from the agents that built its part. None is a person, a meteorologist or a member of the National Weather Service (NWS), and no outside expert has checked this project. The repository owner made the decisions marked "owner".
+
+The rules for the data are in [DATA.md](DATA.md) and [OTHER-STATES.md](OTHER-STATES.md). This page explains how they were tested.
+
+- [Who reviewed what](#who-reviewed-what)
+- [High wind or tornado: the review of December 25](#high-wind-or-tornado-the-review-of-december-25)
+- [Data: findings](#data-findings)
+- [Code, security and publishing: findings](#code-security-and-publishing-findings)
+- [The page: findings](#the-page-findings)
+- [Not fixed](#not-fixed)
+- [Never tested](#never-tested)
+
+## Who reviewed what
+
+| Role | What it checked | Last verdict |
+|---|---|---|
+| Data scientist | The method, disputed records, every new data file, the 24 surveyed tornadoes, wind against tornado | Approved |
+| Data auditor | A second Arkansas list, made from the raw files without reading the build's code, then compared with the published one | Approved |
+| Town searcher | NCEI's written accounts, searched for all 500 Arkansas places | List delivered; the data scientist and the auditor accepted it |
+| State data checkers (four) | Every flagged record in Louisiana and Mississippi, Missouri and Tennessee, Oklahoma, and Texas | Lists delivered |
+| Software architect | Structure, module size, duplicated rules, failure handling | Approved |
+| Software engineer | Code, tests, error handling, speed; breaks planted on purpose | Approved |
+| Security engineer | Hostile data, hostile addresses, downloads, the local server | Approved |
+| DevSecOps engineer | Secret scanning, git hooks, workflows, publishing, GitHub settings | Approved |
+| Designer | Layout, colors, contrast and wording, in dark and light, at desktop, tablet and phone sizes | Approved |
+| Quality assurance (QA) | The page, the data and a clean copy, against a written test plan | Approved |
+| Final inspector | The finished version and the other verdicts | Approved |
+| Rules reviewer | The owner's standing rules: tests are never weakened, no check is bypassed, claims are verified | Approved |
+
+The first Arkansas version and its follow-ups had all of these roles except the state data checkers. The six other states and the page for all states had a smaller team: data scientist, QA, architect, security, DevSecOps and rules.
+
+The reviewers rejected or held back early versions. The data scientist and the auditor each refused the first Arkansas files, and both approved only after a corrected file had been rebuilt.
+
+## High wind or tornado: the review of December 25
+
+**The question:** does the dashboard miss tornadoes that were filed as wind, or count wind damage as tornadoes?
+
+**The rule today:** the NWS decides. A damage survey labelled "TSTM/Wind" (thunderstorm wind) is left out, and a record from NCEI counts only when its type is Tornado.
+
+**The data scientist recommended** keeping the rule and changing no record. On December 25, 2026, the owner decided to leave the landspouts out and to add a note.
+
+| Question | Finding | Does the build handle it? |
+|---|---|---|
+| 1. Does a wind survey hide a tornado? | No unlisted tornado was found. One survey is mislabelled, but its tornado is listed | Partly |
+| 2. Do listed tornadoes turn out to be wind? | Five are described as gustnadoes, and one was probably a microburst | No |
+| 3. Do NCEI's wind records describe tornadoes? | Yes. About 69 landspouts are not listed, 60 of them in Texas | No |
+| 4. Are there other labels to worry about? | No | Yes |
+| 5. Is the rule right? | Yes, with a note for readers | Yes. The note is in DATA.md |
+
+### 1. Wind surveys
+
+The toolkit download holds 172 different wind surveys, some of them stored more than once, and 89 touch the seven states. For 71 of the 89, no listed tornado is within 5 miles and 90 minutes, and none of their texts claims one. Another 17 have a listed tornado nearby that is separate from the wind damage or lies inside it.
+
+One is mislabelled: survey 2416381 in Texas (June 5, 2025) has the time and end points of a listed tornado, SPC 2506051655-01. That tornado counts as it should, but it is drawn as a line between two points instead of the surveyed 15.
+
+- **What the build does:** it leaves these surveys out and lists each in the build report. Tests cover this. It does not compare them with listed tornadoes.
+- **Not fixed:** the one Texas line. Only the drawing is affected, and an exception for one record was not worth a new rule.
+- **Limits:** 11 of the 89 surveys have no text to read, and the storm reports used for comparison cover only 2026.
+
+### 2. Listed tornadoes that may have been wind
+
+A gustnado is a small whirl along a storm's outflow. Under [NWS Instruction 10-1605](https://www.weather.gov/media/directives/010_pdfs/pd01016005curr.pdf) of July 26, 2021, section 46.2, it is not a tornado.
+
+| Listed tornado | State | What the source says |
+|---|---|---|
+| 1999-12-03, SPC 686 | Arkansas | Gustnado |
+| 2000-05-20, SPC 231 | Tennessee | Gustnado |
+| 2005-08-13, SPC 356 | Missouri | Gustnado |
+| 2006-03-09, SPC 60 | Missouri | Gustnado |
+| 2016-05-19, SPC 1605192200-01 | Louisiana | Gustnado |
+| 2009-02-11, SPC 0902111403-01 | Tennessee | More likely a microburst (survey 2275170) |
+
+None of the six has deaths or injuries. For four more, all in Texas, the source says only "probably" or "possibly" a gustnado: 1997-05-08 (SPC 1029), 1998-04-26 (506, with 2 injuries), 2000-03-26 (650) and 2004-05-27 (1029). Two Tennessee tornadoes of May 18, 1995 (439 and 487) are not in doubt, but a later NWS review found that part of each track was wind.
+
+- **What the build does:** nothing. It does not read these texts.
+- **Not changed, on purpose:** SPC and NCEI still list all of them as tornadoes, and the dashboard follows them. Removing some would replace the official list with our own reading.
+
+### 3. Tornadoes filed as wind
+
+NCEI's files hold 152,704 wind records for the seven states, 106,235 of them with text. A word search marked 754 for reading.
+
+**Landspouts are the real gap.** A landspout is a usually weak tornado that forms from the ground up. Section 47.4 of the same instruction says that it is to be filed as a tornado when reliable reports meet the criteria. Since June 2021, some offices have filed landspouts as wind: 74 records, almost all from Lubbock, Midland, Amarillo and Memphis. In the same period 42 records of landspouts were filed as tornadoes; five of them describe a landspout that was also filed as wind.
+
+About 69 of the 74 are not on the dashboard: 60 in Texas, four in Arkansas, two each in Missouri and Oklahoma, and one in Tennessee. None has deaths or injuries. Three of the Texas ones, from May 2023, are in NCEI as tornadoes too, but SPC, the list of record through 2025, does not have them. The four in Arkansas:
+
+| Date | Where | NCEI record |
+|---|---|---|
+| May 13, 2022 | Near Dell, Mississippi County | 1025072 |
+| April 25, 2025 | Northeast of Blytheville, Mississippi County | 1266777 |
+| May 19, 2026 | St. Francis County | 1345204 |
+| July 4, 2026 | East of Paragould, Greene County | 1363225 |
+
+**Other cases, also not listed:**
+
+- Four single wind records describe a tornado or contradict a survey: Louisiana, June 21, 2021 (NCEI 968110, survey 1107485); Texas, October 18, 1993 (10355751) and July 2, 1995 (10353935); and Missouri, June 7, 1995 (10332390).
+- In about 52 records the NWS itself says only that it may have been a tornado.
+- Up to 116 damage surveys say tornado where the dashboard lists none nearby. Some are tests, or tornadoes listed at another time or place. 35 of them were filed as wind or say that they are not in the official records; 30 of those are in Tennessee, mostly from later reviews by the Nashville office.
+
+What was decided:
+
+- **What the build does:** nothing. It ignores wind records without a warning.
+- **Left out, on purpose (owner):** adding the landspouts would mean reclassifying official records. It would also raise the 2026 count for Texas by about a third, because of how a few offices file and not because of the weather. A note in [DATA.md](DATA.md#limits) tells readers about the undercount.
+- **The Tennessee surveys stay out too:** neither SPC nor NCEI has accepted them, so the data scientist advised against adding them. Where the official lists already cover the month, surveys are not added automatically, because the same source also holds test entries and tornadoes that NCEI lists under another time.
+- **Limits:** about 35 regional summaries from 1993 to 1995 and most of the records close to a listed tornado were not read in full. Two Texas summaries of 2026 mention landspouts that were not traced, so 69 may be slightly low. Newer NWS guidance to these offices may exist.
+
+### 4. Other labels
+
+"N/A", "UNKNOWN" and "EFU" mean a tornado without a rating, and the page shows it as unrated. Two odd labels, "Tropical" and "EF3+", occur once each, far from the seven states. The build stops at an unknown label on a survey in or near one of the seven states, or on the state's own NCEI record of the current year, so a person has to look. Nothing needed to change.
+
+### 5. Suggested, not done
+
+The data scientist suggested two more lines in the build report: wind records of the current year that mention a landspout, and wind surveys that lie on a listed tornado. They would change no data. They have not been added, because the owner has not asked for them.
+
+## Data: findings
+
+### Fixed
+
+| Finding | Found by | What was done |
+|---|---|---|
+| Straight lines gave tornadoes counties that they never hit | Data scientist | Official county codes decide. A surveyed line adds a county only under a stated rule, with a note |
+| Four Arkansas paths of December 1982 were drawn in the wrong part of the state | Data auditor | Moved by the one whole-degree shift that fits the named counties, and marked as inferred |
+| One Arkansas tornado was in the wrong county, one was two hours late, and one doubled back on itself | Data auditor, data scientist | Corrected, with the evidence in DATA.md |
+| One Arkansas tornado of 2004 got a county and a note from another tornado's NCEI record | Town searcher | The two are no longer matched |
+| Towns that written accounts name were missing, and some were listed that the tornado missed | Data scientist, data auditor, town searcher | Accounts were searched for every place name. 16 towns were added by account and three removed, each with a note |
+| Mayflower was missing from the EF4 of April 27, 2014 | Data scientist, data auditor | The surveyed path, which reaches it, replaced the straight line |
+| Warnings listed two counties that were never warned | Data auditor | The warning's own text decides |
+| "Confirmed last night" could have counted storm reports without a survey | Data scientist | Only a survey or an NCEI record counts |
+| Losing the whole survey source would have passed every check | Data scientist, architect | Each source and each year has its own loss limit |
+| A path could lose its detail in a refresh without notice | Architect | Each path is compared with its earlier version |
+| 2026 tornadoes were split at county lines, merged with a neighbor or filed twice, mostly in Mississippi and Louisiana | State data checkers, data scientist | Rows up to half a mile apart are joined, two tornadoes were kept apart, and three double filings count once |
+| One tornado had different figures in the Arkansas and Tennessee files | Data scientist, architect | Both use the reviewed version, and a test compares all border tornadoes |
+| 24 surveyed tornadoes of 2026 were missing, 21 of them in Missouri | State data checkers, data scientist | Added from a reviewed list (owner). Seven similar surveys were already listed tornadoes and stayed out |
+| Listed tornadoes in the six other states lacked a county | State data checkers | Corrected where a survey line that fits, or NCEI, proves it. Of 25 cases rechecked for this record, 14 are fixed. The other 11 are below |
+
+### Not fixed, and why
+
+| Finding | Found by | Reason |
+|---|---|---|
+| **A known error:** the EF2 of April 23, 2020 in Mississippi (SPC 2004230204-01) is listed only in Pike County. Most of its track is in Amite County | State data checkers, data scientist | Confirmed while this record was written: NCEI 887009 and survey 2391576 both name Amite. The survey does not match, because it covers two SPC records in one line. Correcting it needs the owner's approval |
+| Three tornadoes may lack a county that NCEI's account names: Ray, Missouri (November 27, 2005, SPC 550), Live Oak, Texas (July 20, 2005, SPC 1043) and Houston, Tennessee (April 10, 2009, SPC 0904100959-01) | State data checkers, data scientist | Only a straight line is drawn, which never adds a county. SPC lists the Ray and Live Oak parts as tornadoes of their own |
+| Seven more of the 25 cases | State data checkers | They rest only on a straight line, or on a survey that does not fit the record |
+| Missouri, April 17, 2026: NCEI 1329359 and 1329360 are probably one hour late | Data scientist | Surveys and storm reports agree on the earlier time. Correcting it needs the owner's approval |
+| Texas, May 1, 2026: NCEI 1332219 is drawn about one mile off | Data scientist | As above |
+| Tennessee, August 1, 2026: NCEI 1374933 doubles back for about a quarter mile | Architect, DevSecOps | Two survey lines overlap. The recorded length may count that piece twice; the counties are right |
+| Up to 222 tornadoes through 2025 in the six other states are only in NCEI, and more are only in surveys | State data checkers | SPC is the list of record. Some are the same tornado under another date or place |
+| Some tornadoes may be listed twice, and SPC may have merged a few, such as in Oklahoma in 1999 | State data checkers | The sources do not prove it. Look-alikes are kept and have a note |
+| City hits in the six other states were not compared with written accounts | Known from the start | Only Arkansas got that review. The README and OTHER-STATES.md say so |
+| SPC and NCEI disagree about some ratings, places and injuries, including a doubtful F3 in 1999 | Data auditor, data scientist | SPC's value is kept. The conflicts found in Arkansas are listed in DATA.md |
+| Two Louisiana storm reports show the county as "LAC075" | DevSecOps | The source sends the code instead of the name |
+
+## Code, security and publishing: findings
+
+### Fixed
+
+| Finding | Found by | What was done |
+|---|---|---|
+| Text from a source could forge lines in the build's output, and record ids were not checked | Security | Text is cleaned before it is printed, and ids must match a fixed pattern |
+| The secret scan could be switched off by a file in a commit, and missed a secret added in a merge | DevSecOps | Such files are refused, and the whole history is scanned |
+| The build could publish a file that the page refuses | Architect, security | The build runs the page's own check before it writes |
+| One failing panel could leave the whole page empty | Architect | Each panel fails by itself |
+| Two tornadoes with the same place and minute could both vanish | Software engineer | Both are kept, and a circle of rows stops the build |
+| Documentation could trigger a deployment | DevSecOps | Only the files that make up the site do |
+| CodeQL raised 97 alerts, 96 of them in the minified Leaflet file | CodeQL | The readable Leaflet file is used, and the other alert, in a test, was corrected |
+| Six CodeQL alerts remained in Leaflet. None has a security severity | CodeQL | Closed one by one with a written reason (owner). Leaflet's file stays unchanged so that it can be compared with the original. Moving to Leaflet 2.0 after its release was suggested |
+| The steps for accepting a lost record told people to raise a safety limit | Rules reviewer | They now say to stop and get the owner's approval first |
+| Every negative number in a survey was read as zero, casualties included | Rules reviewer | -99, the source's mark for "not entered", still counts as zero. Any other negative casualty number or length stops the build. Any other negative width is read as not entered, and the report says so |
+| The survey download had no page limit | Security | It stops at 100 pages |
+| A share for the wrong state in a data file gave wrong totals on the page for all states | Security | The page refuses such a file |
+| One test claimed more than it checked, and defects planted on purpose showed gaps in others | Rules reviewer, QA, software engineer, architect | The test was renamed. New tests cover missing border tornadoes, empty city lists, changed surveys and forgotten state settings |
+| A test for very short tracks was removed together with the check that it covered | Architect, security | A new test covers short tracks under the current check |
+
+Larger data files needed higher size limits: 4 MB for five states and 8 MB for Texas, by exact file name (owner).
+
+## The page: findings
+
+### Fixed
+
+| Finding | Found by | What was done |
+|---|---|---|
+| The selected tornado's path could be hidden: by the phone layout, by place names or by a tooltip | Designer | All three were corrected |
+| City names did not appear until the map was moved | Software engineer | They appear at once |
+| The keyboard lost its place after closing or resetting something | Software engineer | It moves to a sensible place |
+| The phone view hid one warning and one storm report | Designer | All are shown |
+| Unreliable locations looked like any other | Architect | They have a warning and a hollow line, and get no cities |
+| "ft smith" and "mt ida" found nothing | QA | Short and long forms of Fort, Mount and Saint are both found |
+| At 320 pixels, the page for all states scrolled sideways | Check before publishing | Tab labels wrap |
+
+## Not fixed
+
+These are about the code and the page. They were judged optional: none of them shows a wrong figure today.
+
+| Item | Found by | Why it can wait |
+|---|---|---|
+| Once an office has filed anything for a month, a new survey that NCEI lacks is left out. This is how the 24 above were missed | Architect | Adding it automatically could count a tornado twice. The build report lists each one, so it has to be read at every refresh |
+| In the current year, a new tornado can hide one that disappeared, and lost points on a path may go unnoticed | Data scientist, data auditor | Ids can change in that year. DATA.md tells the owner to read the changes line by line |
+| The total numbers of 2026 tornadoes from NCEI and from surveys are not fixed in a test | QA | They are meant to change with each refresh |
+| A correction to an NCEI row that no longer matches anything is ignored without a message | Architect | A test of the published data would notice a wrong result |
+| Two short rows of different counties in the same minute, within half a mile, stop a refresh | Architect | The build stops and publishes nothing wrong. No current record does this |
+| The order of the lines on the map, and what happens after a second loading error, have no test | Architect | A mistake there would affect the look or the message, not the figures |
+| A data file that never answers leaves the loading message on screen | Security | No total is shown until all files are there |
+| "mt home" does not find Mountain Home | Software engineer | "Mt" is read as Mount, not Mountain. The full name finds it |
+| On the page for all states, searching "st louis" also lists places in Louisiana, at the end | QA | The right places come first |
+| The pages for Missouri and Texas mention whole-track casualties for a tornado that has none, and Oklahoma's count includes one | QA, architect | The sentence is true but not needed |
+| The number of states is written as a word in a few places | Architect | It matters only if a state is added |
+| Building the data has a 60-second limit in the tests, which a busy computer can pass | Data scientist | The test fails and nothing is published |
+
+## Never tested
+
+- A real phone. Phone sizes were tested in a desktop browser.
+- Firefox and Safari. Only Chrome and Edge were used.
+- A screen reader. Keyboard use and contrast were checked.
+- A slow connection.
+- Tornadoes that SPC, NCEI and the surveys all lack.
+- Cities in Arkansas before 1993 against a written account, because NCEI has none for those years.

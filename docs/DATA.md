@@ -2,7 +2,7 @@
 
 This describes how `data/tornado-data.js` is made, for people who want to check it, cite it or refresh it. It is not an official National Weather Service (NWS) product.
 
-This page is about Arkansas. The same rules made the files for the six other states; [The data for the other states](OTHER-STATES.md) lists the differences.
+This page is about Arkansas. The same rules made the files for the six other states; [The data for the other states](OTHER-STATES.md) lists the differences. The [review record](REVIEWS.md) says who checked the data, what they found, and what was not fixed.
 
 All times are Central Standard Time (UTC-6) all year, as in the source records. SPC is the NWS Storm Prediction Center. NCEI is NOAA's National Centers for Environmental Information.
 
@@ -37,6 +37,7 @@ Not included:
 
 - **Border cases.** For 14 tornadoes through 2025, SPC gives a neighboring state and no Arkansas part, but the plotted position falls inside Arkansas. The position may be wrong, so SPC's state is followed. In the other direction, three official Arkansas tornadoes plot just outside the state and are kept.
 - **Storm reports without a tornado record.** On June 7, 2026, a trained spotter reported a brief tornado near Nail, in Newton County. It is in neither NCEI nor the survey lines, so it is not counted.
+- **Tornadoes filed as wind.** The NWS decides what is a tornado: a survey labelled as thunderstorm wind is left out, and an NCEI record counts only when its type is Tornado. This leaves out some landspouts; see [Limits](#limits).
 - **Survey lines that match no listed tornado** in a month that is already covered. The build report lists them.
 
 If a record is an exact repeat of another, the page keeps both and says so when SPC lists them, and removes one otherwise. Arkansas has no such repeat. Records that start where another ends stay separate, as in the source, although some may be one tornado.
@@ -125,6 +126,7 @@ When a matched survey gives a different rating, the record keeps its own and has
 - **Two rating scales.** Tornadoes before February 1, 2007 were rated on the F scale, and later ones on the [EF scale](https://www.spc.noaa.gov/efscale/).
 - **Unrated does not mean weak.** It means that no rating could be given, often because nothing was there to damage.
 - **Widths are not comparable over time.** They were average widths through 1994 and are maximum widths since 1995, according to [Agee and Childs (2014)](https://doi.org/10.1175/JAMC-D-13-0235.1).
+- **Weak tornadoes since 2021 are undercounted, mostly in West Texas.** Landspouts are usually weak tornadoes that form from the ground up. Some NWS offices, above all Lubbock, Midland, Amarillo and Memphis, file them as wind, although [the NWS instruction](https://www.weather.gov/media/directives/010_pdfs/pd01016005curr.pdf) (section 47.4) calls them tornadoes when reliable reports meet its criteria. About 69 since June 2021 are not listed here: 60 in Texas, four in Arkansas, two each in Missouri and Oklahoma, and one in Tennessee. None has deaths or injuries. Three of the Texas ones, from May 2023, are in NCEI as tornadoes too, but SPC does not have them. All of them stay out because the dashboard follows the official lists. The repository owner decided on December 25, 2026 to leave them out; [the review](REVIEWS.md#high-wind-or-tornado-the-review-of-december-25) has the details.
 - **Counts are not a climate trend.** Reporting has improved, and weak tornadoes were often missed in earlier decades.
 
 ## Last night
