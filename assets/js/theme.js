@@ -47,10 +47,17 @@
       land: read('--map-land'),
       border: read('--map-border'),
       stateLine: read('--map-state-line'),
+      stateHighlight: read('--map-state-highlight'),
       city: read('--map-city'),
       cityBorder: read('--map-city-border'),
       accent: read('--accent'),
       warned: read('--warned'),
+      // The same, for the states beside the one in focus.
+      dimmed: {
+        land: read('--map-dim-land'),
+        border: read('--map-dim-border'),
+        stateLine: read('--map-border'),
+      },
     };
   }
 

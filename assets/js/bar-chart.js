@@ -132,8 +132,10 @@
       bars[target].focus();
     });
     // On the document, because a tooltip opened by the mouse leaves the focus elsewhere.
-    document.addEventListener('keydown', ({ key }) => {
-      if (key === 'Escape') hideTip();
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || tip.hidden) return;
+      event.preventDefault(); // so that the same press does not also leave a state in focus
+      hideTip();
     });
     new ResizeObserver(() => {
       if (stage.clientWidth !== drawnWidth) draw();

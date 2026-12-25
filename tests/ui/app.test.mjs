@@ -19,6 +19,7 @@ await import('../../assets/js/dom.js');
 await import('../../assets/js/panel-guard.js');
 await import('../../assets/js/tornado-view.js');
 await import('../../assets/js/state-data.js');
+await import('../../assets/js/scoped-panels.js');
 const UI = globalThis.TornadoUI;
 
 const options = {}; // what each panel was created with

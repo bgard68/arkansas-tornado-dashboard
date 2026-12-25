@@ -14,7 +14,7 @@ globalThis.ResizeObserver = class {
 await import('../../assets/js/dom.js');
 await import('../../assets/js/bar-chart.js');
 
-const press = (key) => pageKeys.forEach((listener) => listener({ key }));
+const press = (key) => pageKeys.forEach((listener) => listener({ key, preventDefault() {} }));
 const withClass = (node, name) => elementsIn(node).filter(({ attributes }) => attributes.get('class') === name);
 
 function createChart() {

@@ -12,11 +12,11 @@ const UI = globalThis.TornadoUI;
 let model = null;
 UI.createBarChart = () => ({ update(next) { model = next; } });
 const { tornadoes, window } = sampleData();
-const view = { tornadoes, filters: Core.defaultFilters(window) };
+const view = { tornadoes, filters: Core.defaultFilters(window), preliminaryYears: [2026] };
 const container = () => fakeDocument.createElement('div');
 
 test('each yearly bar is that year\'s number of tornadoes', () => {
-  UI.createYearChart({ container: container(), preliminaryYears: [2026] }).update(view);
+  UI.createYearChart({ container: container() }).update(view);
   const bars = Object.fromEntries(model.rows.map(({ title, value }) => [title, value]));
   assert.equal(model.rows.length, 50);
   assert.equal(bars['2014'], 1); // a tornado of unknown rating counts too

@@ -96,12 +96,19 @@
     visible.on('click', closeTipOnSelected); // Leaflet also opens the tip on click
 
     return {
+      /** `list` may hold another state's records of the same tornadoes; a click then gives those back. */
       show(list) {
-        const wanted = new Set(list.map(({ id }) => id));
+        const wanted = new Map(list.map((tornado) => [tornado.id, tornado]));
         showHovered(null);
+        visible.closeTooltip(); // a path that is taken away no longer hears the mouse leave
         visible.clearLayers();
         for (const [id, layer] of layers) {
-          if (wanted.has(id)) visible.addLayer(layer);
+          if (!wanted.has(id)) continue;
+          if (layer.tornado !== wanted.get(id)) {
+            layer.tornado = wanted.get(id);
+            layer.setStyle(pathStyle(layer.tornado));
+          }
+          visible.addLayer(layer);
         }
       },
       select(tornado) {

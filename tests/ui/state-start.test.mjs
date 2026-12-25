@@ -27,7 +27,7 @@ globalThis.document = {
 };
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.addEventListener = () => {};
-for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-data']) {
+for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-data', 'state-focus', 'scoped-panels']) {
   await import(`../../assets/js/${file}.js`);
 }
 const UI = globalThis.TornadoUI;
@@ -189,4 +189,18 @@ test('all states: files that contradict each other are an error with the reason'
   }
   t.mock.timers.tick(1000);
   assertOnlyError('one of the seven data files', /disagree on nightOf/);
+});
+
+test('all states: the page also gets the data of every single state', async (t) => {
+  const load = UI.loadStateData;
+  let given = null;
+  UI.loadStateData = (state, handlers) => load(state, {
+    ...handlers, onReady(data, files) { given = files; handlers.onReady(data, files); },
+  });
+  const arrive = await openAll(t);
+  for (const code of OTHERS) arrive(code);
+  t.mock.timers.tick(1000);
+  UI.loadStateData = load;
+  assert.equal(given.size, 7);
+  for (const state of Core.STATES) assert.equal(Core.stateOfData(given.get(state)), state);
 });

@@ -187,6 +187,7 @@ Larger data files needed higher size limits: 4 MB for five states and 8 MB for T
 | Unreliable locations looked like any other | Architect | They have a warning and a hollow line, and get no cities |
 | "ft smith" and "mt ida" found nothing | QA | Short and long forms of Fort, Mount and Saint are both found |
 | At 320 pixels, the page for all states scrolled sideways | Check before publishing | Tab labels wrap |
+| In light colors, the first dimmed land beside a state in focus made EF0 paths too faint (contrast 2.77, where 3 is the least) | Check before publishing | A lighter color, and a test of path contrast in dark and light |
 
 ## Not fixed
 

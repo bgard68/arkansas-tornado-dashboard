@@ -42,9 +42,10 @@
       item.width ??= ruler.measureText(name).width + name.length * 0.5 + 6;
       return item.width;
     }
-    const cities = [...index.cities].sort((a, b) => b.pop - a.pop).map((city) => toItem(city, L.latLng(city.center)));
-    const counties = index.counties.map((county) => (
+    const everyCity = [...index.cities].sort((a, b) => b.pop - a.pop).map((city) => toItem(city, L.latLng(city.center)));
+    const everyCounty = index.counties.map((county) => (
       toItem(county, L.latLngBounds(county.polygons.flatMap(([outer]) => outer)).getCenter())));
+    let [cities, counties] = [everyCity, everyCounty]; // of the state in focus, or all
     let chosenId = null;
     let selected = null;
 
@@ -95,6 +96,11 @@
     map.on('moveend', draw);
     draw(); // the map already has its first view
     return {
+      /** `state` is one of Core.STATES, or null for all. The names are drawn again with the next view. */
+      focusOn(state) {
+        const isInFocus = ({ place }) => state === null || Core.stateOfPlace(place.id) === state;
+        [cities, counties] = [everyCity.filter(isInFocus), everyCounty.filter(isInFocus)];
+      },
       setChosen(id) {
         chosenId = id;
         draw();

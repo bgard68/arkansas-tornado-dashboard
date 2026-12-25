@@ -35,12 +35,14 @@
   <script defer src="assets/js/by-state.js"></script>
   <script defer src="assets/js/last-night-text.js"></script>
   <script defer src="assets/js/all-states.js"></script>
+  <script defer src="assets/js/state-scope.js"></script>
   <!-- Views: each gets its data and callbacks from app.js. -->
   <script defer src="assets/js/dom.js"></script>
   <script defer src="assets/js/panel-guard.js"></script>
   <script defer src="assets/js/state-words.js"></script>
   <script defer src="assets/js/state-picker.js"></script>
   <script defer src="assets/js/state-data.js"></script>
+  <script defer src="assets/js/state-focus.js"></script>
   <script defer src="assets/js/tabs.js"></script>
   <script defer src="assets/js/rail-order.js"></script>
   <script defer src="assets/js/tornado-view.js"></script>
@@ -63,6 +65,7 @@
   <script defer src="assets/js/place-chip.js"></script>
   <script defer src="assets/js/last-night-panel.js"></script>
   <script defer src="assets/js/data-note.js"></script>
+  <script defer src="assets/js/scoped-panels.js"></script>
   <script defer src="assets/js/app.js"></script>
 </head>
 <body>
@@ -117,6 +120,7 @@
 
     <div id="workspace" class="workspace">
       <section id="map-panel" class="map-panel" aria-label="Map">
+        <div id="focus-bar" class="focus-bar" hidden></div>
         <div class="map-frame">
           <div id="map" role="application" aria-label="Map of tornado paths. Arrow keys move the map, plus and minus zoom. The tornado list below has the same tornadoes as text."></div>
           <div id="map-empty" class="map-empty" hidden></div>

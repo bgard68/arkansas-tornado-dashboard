@@ -18,20 +18,36 @@
   });
 
   function createAreaLayers({ map, renderer, index, warnings, getPalette, onSelectPlace }) {
-    /** One polygon per item, all in one style, with a hover tip built from the item. */
-    function polygonGroup(items, style, tipFor) {
-      const group = L.featureGroup();
+    // One of Core.STATES, or null when everything on the map counts; and the place names to use.
+    let focus = { state: null, index };
+    const isInFocus = ({ id }) => focus.state === null || Core.stateOfPlace(id) === focus.state;
+
+    /** Beside the state in focus a county is only a dim outline: no tip, no click. */
+    function countyLook(county) {
+      const inFocus = isInFocus(county);
+      return { ...countyStyle(inFocus ? getPalette() : getPalette().dimmed), interactive: inFocus };
+    }
+    const cityLook = () => cityStyle(getPalette());
+    const warnedLook = () => warnedStyle(getPalette());
+
+    /** Adds one polygon per item to the group, in the style that `lookOf` gives it. */
+    function fill(group, items, lookOf) {
       for (const item of items.filter(({ polygons }) => polygons.length > 0)) {
-        const layer = L.polygon(item.polygons, { renderer, ...style(getPalette()) });
+        const layer = L.polygon(item.polygons, { renderer, ...lookOf(item) });
         layer.item = item;
         group.addLayer(layer);
       }
+    }
+    /** The same in a new group, with a hover tip built from the item. */
+    function polygonGroup(items, lookOf, tipFor) {
+      const group = L.featureGroup();
+      fill(group, items, lookOf);
       return group.bindTooltip(({ item }) => tipFor(item), TIP);
     }
 
-    const placeTip = ({ label }) => UI.mapTip(label, 'Click to select');
+    const placeTip = ({ id }) => UI.mapTip(focus.index.get(id).label, 'Click to select');
     function warnedTip(warning) {
-      const { times, basis } = Core.describeWarning(warning, index);
+      const { times, basis } = Core.describeWarning(warning, focus.index);
       return UI.mapTip('Warned area, not a tornado path', times, basis);
     }
 
@@ -39,17 +55,21 @@
       group.on('click', ({ layer: { item } }) => onSelectPlace({ type: item.type, id: item.id }));
     }
     function cityGroup(cities) {
-      const group = polygonGroup(cities, cityStyle, placeTip);
+      const group = polygonGroup(cities, cityLook, placeTip);
       selectOnClick(group);
       return group;
+    }
+    function boundsOf(places) {
+      const [south, west, north, east] = Core.boundingBox(places.flatMap(({ polygons }) => polygons));
+      return [[south, west], [north, east]];
     }
     /** The cities of one of several states: hundreds of outlines, only made once the state comes into view. */
     function citiesOf(state) {
       const isInState = ({ id }) => Core.stateOfPlace(id) === state;
-      const [south, west, north, east] = Core.boundingBox(index.counties.filter(isInState).flatMap(({ polygons }) => polygons));
+      const bounds = boundsOf(index.counties.filter(isInState));
       let group = null;
       return {
-        isNear: (view) => view.intersects([[south, west], [north, east]]),
+        isNear: (view) => (focus.state ?? state) === state && view.intersects(bounds),
         made: () => group,
         make: () => { group ??= cityGroup(index.cities.filter(isInState)); return group; },
       };
@@ -59,9 +79,9 @@
       return { isNear: () => true, made: () => group, make: () => group };
     }
 
-    const counties = polygonGroup(index.counties, countyStyle, placeTip).addTo(map);
+    const counties = polygonGroup(index.counties, countyLook, placeTip).addTo(map);
     const cities = Core.showsAllStates() ? Core.STATES.map(citiesOf) : [citiesOfOnlyState()];
-    const warned = polygonGroup(warnings, warnedStyle, warnedTip);
+    const warned = polygonGroup(warnings, warnedLook, warnedTip);
     const chosen = L.featureGroup().addTo(map);
     function toggle(group, on) {
       if (on) group.addTo(map);
@@ -69,10 +89,13 @@
     }
     selectOnClick(counties);
     const cityGroups = () => cities.map(({ made }) => made()).filter((group) => group !== null);
+    const restyleCounties = () => counties.eachLayer((layer) => layer.setStyle(countyLook(layer.item)));
 
     return {
       stateBounds: counties.getBounds(),
-      warnedBounds: warned.getBounds(),
+      /** The state in focus, or all there is. */
+      focusBounds: () => boundsOf(index.counties.filter(isInFocus)),
+      warnedBounds: () => warned.getBounds(),
       /** Everything shares one canvas, so the order is restored whenever a layer is added. */
       sendToBack() {
         for (const group of [warned, chosen, ...cityGroups(), counties]) {
@@ -102,12 +125,20 @@
         }
         return added;
       },
+      /** `state` is one of Core.STATES, or null for all; `names` its place index and `list` its warnings. */
+      focusOn(state, names, list) {
+        focus = { state, index: names };
+        counties.closeTooltip();
+        restyleCounties();
+        warned.clearLayers();
+        fill(warned, list, warnedLook);
+      },
       restyle() {
-        const palette = getPalette();
-        counties.setStyle(countyStyle(palette));
-        for (const group of cityGroups()) group.setStyle(cityStyle(palette));
-        warned.setStyle(warnedStyle(palette));
-        chosen.setStyle({ color: palette.accent, fillColor: palette.accent });
+        const { accent } = getPalette();
+        restyleCounties();
+        for (const group of cityGroups()) group.setStyle(cityLook());
+        warned.setStyle(warnedLook());
+        chosen.setStyle({ color: accent, fillColor: accent });
       },
     };
   }

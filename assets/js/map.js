@@ -80,7 +80,8 @@
     });
 
     // What is on the map now, so an update only redraws and moves what changed.
-    const shown = { tornadoes: null, placeKey: '', warned: false };
+    const shown = { state: Core.shownState(), tornadoes: null, placeKey: '', warned: false };
+    let wholeView = areas.stateBounds;
 
     function moveToPlace(place, radiusMiles) {
       const key = place === null ? '' : `${place.id}:${radiusMiles}`;
@@ -88,7 +89,7 @@
       shown.placeKey = key;
       areas.choose(place, radiusMiles);
       labels.setChosen(place?.id ?? null);
-      const bounds = place === null ? areas.stateBounds : UI.boundsOfPlace(place, radiusMiles);
+      const bounds = place === null ? wholeView : UI.boundsOfPlace(place, radiusMiles);
       frame(bounds, { maxZoom: 13 });
     }
 
@@ -96,11 +97,24 @@
       if (on === shown.warned) return;
       shown.warned = on;
       areas.showWarned(on);
-      if (on && areas.warnedBounds.isValid()) frame(areas.warnedBounds);
+      if (on && areas.warnedBounds().isValid()) frame(areas.warnedBounds());
+    }
+
+    /** On the map with all states: one of them, with the others as dim outlines, or all again. */
+    function focusOn({ state, index: names, data }) {
+      if (state === shown.state) return;
+      shown.state = state;
+      const only = state === Core.ALL_STATES ? null : state;
+      areas.focusOn(only, names, data.lastNight.warnings);
+      labels.focusOn(only);
+      stateLines.highlight(only);
+      wholeView = areas.focusBounds();
+      frame(wholeView);
     }
 
     return {
-      update({ tornadoes: list, place, radiusMiles, selected, showWarned }) {
+      update({ scope, tornadoes: list, place, radiusMiles, selected, showWarned }) {
+        focusOn(scope);
         if (list !== shown.tornadoes) {
           shown.tornadoes = list;
           paths.show(list);
@@ -108,14 +122,14 @@
         }
         moveToPlace(place, radiusMiles);
         toggleWarned(showWarned);
-        paths.select(selected);
+        paths.select(selected); // after the state lines, so the selected path stays on top of them
         labels.setSelected(selected);
         areas.sendToBack();
       },
       zoomToTornado(tornado) {
         frame(L.latLngBounds(tornado.path), { padding: [50, 50], maxZoom: 11 });
       },
-      showWholeState: () => frame(areas.stateBounds),
+      showWholeState: () => frame(wholeView),
       restyle() {
         palette = UI.readPalette();
         areas.restyle();

@@ -14,6 +14,9 @@
   --map-land: #141c2e;
   --map-border: #33415f;
   --map-state-line: #b9c8ea;
+  --map-state-highlight: #ffffff;
+  --map-dim-land: #0a0e17;
+  --map-dim-border: #1c2538;
   --map-city: #172036;
   --map-city-border: #4a5a80;
   --ef-unknown: #8b93a3;
@@ -50,6 +53,9 @@
   --map-land: #f7f9fc;
   --map-border: #c3cddd;
   --map-state-line: #3b4a68;
+  --map-state-highlight: #000d26;
+  --map-dim-land: #f2f5fa; /* darker, and EF0 paths would be hard to see */
+  --map-dim-border: #d3dbe7;
   --map-city: #f1f5fa;
   --map-city-border: #9fadc4;
   --ef-unknown: #6f7785;

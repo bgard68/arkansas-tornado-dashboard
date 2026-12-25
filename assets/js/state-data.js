@@ -65,7 +65,7 @@
         fail({ file: 'one of the seven data files', ...oneProblem(error.message) });
         return;
       }
-      onReady(data);
+      onReady(data, files);
     }
 
     for (const state of Core.STATES) {
@@ -80,9 +80,9 @@
   }
 
   /**
-   * Loads what the page shows. Exactly one of these is called: `onReady(data)`, at once for
-   * Arkansas, or `onFault({ file, total, problems })`. `onProgress(loaded, total)` comes before,
-   * after each file, when all states are shown.
+   * Loads what the page shows. Exactly one of these is called: `onReady(data, files)`, at once for
+   * Arkansas, or `onFault({ file, total, problems })`. When all states are shown, `files` maps each
+   * state to its own data, and `onProgress(loaded, total)` comes before, after each file.
    */
   function loadStateData(state, { onReady, onFault, onProgress }) {
     if (state === Core.ALL_STATES) loadAll({ onReady, onFault, onProgress });

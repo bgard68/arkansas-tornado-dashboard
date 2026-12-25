@@ -10,7 +10,7 @@
     return `No ${Core.showsAllStates() ? '' : `${name} `}${area.oneListed} or city matches`;
   }
 
-  /** `input` is the combobox, `list` its listbox; `search(text)` returns place entries. */
+  /** `input` is the combobox, `list` its listbox; `search(text)` returns place entries. Returns a way to close the list. */
   function initPlaceSearch({ input, list, search, onSelectPlace }) {
     let matches = [];
     let active = -1;
@@ -78,9 +78,11 @@
     input.addEventListener('blur', close);
     input.addEventListener('keydown', (event) => {
       if (!Object.hasOwn(keys, event.key)) return;
+      if (event.key === 'Escape' && list.hidden && input.value === '') return; // nothing to close here
       event.preventDefault();
       keys[event.key]();
     });
+    return { close };
   }
 
   Object.assign(UI, { initPlaceSearch });

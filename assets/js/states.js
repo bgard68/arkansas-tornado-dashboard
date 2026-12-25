@@ -1,6 +1,7 @@
 // The states the dashboard covers, and which one this page shows. Pure code, no DOM.
-// Choosing another state loads the page again, so one page shows one state, or all of them, for
-// its whole life. That is why the choice is set once here and not handed through every function.
+// Texts and totals ask here what they are about, so it is not handed through every function.
+// It is set once, when the page starts. Only the page with all states changes it later, to put one
+// state in focus and to go back, and only through state-scope.js.
 (() => {
   'use strict';
   const Core = (globalThis.TornadoCore ??= {});
@@ -48,7 +49,7 @@
 
   let shown = HOME_STATE;
 
-  /** Sets what every text and total on this page is about. Call it once, at the start. */
+  /** Sets what every text and total on this page is about. */
   function showState(code) {
     const state = findIn(STATE_CHOICES, code);
     if (state === null) throw new RangeError('Unknown state');
@@ -69,6 +70,16 @@
     return (findIn(STATE_CHOICES, asked.toUpperCase()) ?? HOME_STATE).code;
   }
 
+  /** The state in focus at an address such as "?state=ALL&focus=TX", or ALL_STATES for none. */
+  function focusFromQuery(search) {
+    const address = new URL('https://localhost/');
+    address.search = search;
+    const asked = address.searchParams.get('focus') ?? '';
+    return (stateFromQuery(search) === ALL_STATES.code && findIn(STATES, asked.toUpperCase())) || ALL_STATES;
+  }
+
+  const queryForFocus = ({ code }) => `?state=ALL${code === ALL_STATES.code ? '' : `&focus=${code}`}`;
+
   /** The address ending that shows a state; Arkansas needs none. */
   const queryForState = (code) => (code === HOME_STATE.code ? '' : `?state=${code}`);
 
@@ -86,6 +97,6 @@
 
   Object.assign(Core, {
     STATES, HOME_STATE, ALL_STATES, STATE_CHOICES, showState, shownState, showsAllStates, stateWord,
-    stateFromQuery, queryForState, stateDataPath, stateOfData, stateOfPlace, shareKey,
+    stateFromQuery, queryForState, focusFromQuery, queryForFocus, stateDataPath, stateOfData, stateOfPlace, shareKey,
   });
 })();

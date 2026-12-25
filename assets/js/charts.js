@@ -32,26 +32,31 @@
     };
   }
 
-  function createYearChart({ container, preliminaryYears }) {
+  function createYearChart({ container }) {
     const plot = el('div');
     const footnote = el('p', { class: 'note' }, '* Preliminary, and not every source covers the full year.');
     container.replaceChildren(plot, footnote);
     const chart = UI.createBarChart(plot, { labelRoom: 44 });
-    const isPartial = ({ year }) => preliminaryYears.includes(year);
 
     // Preliminary years are always labeled; a regular label too close to one is left out.
-    function tickOf({ year }, every) {
+    function tickOf(year, every, preliminaryYears) {
       if (preliminaryYears.includes(year)) return `${year}*`;
       const crowded = preliminaryYears.some((other) => Math.abs(other - year) < every / 2);
       return year % every === 0 && !crowded ? String(year) : null;
     }
 
     return {
-      update({ tornadoes, filters }) {
+      update({ tornadoes, filters, preliminaryYears }) {
+        const isPartial = ({ year }) => preliminaryYears.includes(year);
         const rows = Core.countByYear(tornadoes, filters.fromYear, filters.toYear);
         footnote.hidden = !rows.some(isPartial);
         chart.update(chartModel({
-          label: 'Tornadoes per year', heading: 'Year', rows, nameOf: ({ year }) => String(year), tickOf, isPartial,
+          label: 'Tornadoes per year',
+          heading: 'Year',
+          rows,
+          nameOf: ({ year }) => String(year),
+          tickOf: ({ year }, every) => tickOf(year, every, preliminaryYears),
+          isPartial,
         }));
       },
     };

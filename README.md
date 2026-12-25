@@ -29,6 +29,8 @@ The page opens with Arkansas. The **State** menu at the top switches to another 
 
 **All states** shows the seven on one map. A tornado that crossed a state line is in the file of every listed state it touched; there it counts once, with the deaths and injuries of the listed states. Use that page for a total: adding up the single pages counts such tornadoes more than once.
 
+**Pick one state in the State menu** while all are shown, and the whole page is about that state: the figures, charts and lists are those of its own page, and the map goes to it, with the neighbors as dim outlines. To get back, use **Back to all states** above the map, the Esc key, the browser's Back button, or All states in the menu. An address such as [`?state=ALL&focus=TX`](https://bgard68.github.io/arkansas-tornado-dashboard/?state=ALL&focus=TX) opens it that way.
+
 **Arkansas had the closest review.** Its records got the most checking by hand, and its city hits were compared with the written accounts where there are any. The other states follow the same rules, but their city hits rest on the drawn paths and were not checked against written accounts.
 
 ## Run it

@@ -76,3 +76,22 @@ test('a warned area is named as one in its tooltip and, while shown, in the lege
   legend.update({ showWarned: false });
   assert.doesNotMatch(container.textContent, /Warned/);
 });
+
+test('a path belongs to the record that was shown last, so a click gives that one', () => {
+  const [first, ...others] = data.tornadoes;
+  const ofOtherState = { ...first, inj: 99 };
+  paths.show([ofOtherState, ...others]);
+  const drawn = [...pathGroup.children].map(({ tornado }) => tornado);
+  assert.equal(drawn.length, data.tornadoes.length);
+  assert.ok(drawn.includes(ofOtherState) && !drawn.includes(first));
+  paths.show(data.tornadoes);
+  assert.ok([...pathGroup.children].some(({ tornado }) => tornado === first));
+});
+
+test('the tip of a path goes when other tornadoes are shown', (t) => {
+  const close = t.mock.fn();
+  pathGroup.closeTooltip = close;
+  paths.show(data.tornadoes.slice(0, 1));
+  assert.equal(close.mock.callCount(), 1);
+  paths.show(data.tornadoes);
+});

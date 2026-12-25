@@ -101,3 +101,22 @@ test('the borders of each state form closed lines', () => {
     assert.ok(lines.length > 0 && lines.every((line) => String(line[0]) === String(line.at(-1))), code);
   }
 });
+
+// The joined records would not do: they count harm on both sides of the border.
+test('a state in focus on the page with all states has the figures of its own file', () => {
+  const open = Core.createScopes(joined, new Map(Core.STATES.map((state) => [state, files.find(({ code }) => code === state.code).data])));
+  for (const state of Core.STATES) {
+    const { own, data } = files.find(({ code }) => code === state.code);
+    const scope = open(state);
+    const { count, strong, deaths, injuries } = Core.summarize(scope.data.tornadoes);
+    const total = (field) => data.tornadoes.reduce((sum, tornado) => {
+      const part = tornado.multiState && tornado[own] !== null ? tornado[own] : tornado;
+      return sum + part[field];
+    }, 0);
+    assert.deepEqual([count, strong, deaths, injuries],
+      [data.tornadoes.length, data.tornadoes.filter(({ ef }) => ef >= 2).length, total('fat'), total('inj')], state.code);
+    assert.ok(data.tornadoes.every(({ id }) => scope.recordOf({ id })), state.code);
+  }
+  Core.showState('ALL');
+  assert.equal(Core.summarize(open(Core.ALL_STATES).data.tornadoes).count, joined.tornadoes.length);
+});

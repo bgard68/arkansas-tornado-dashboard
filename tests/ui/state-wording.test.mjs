@@ -18,7 +18,7 @@ const data = sampleFor('LA');
 const index = Core.buildPlaceIndex(data);
 const { tornadoes } = data;
 const find = (id) => tornadoes.find((tornado) => tornado.id === id);
-const view = { tornadoes, filters: Core.defaultFilters(data.window), place: null, selected: null };
+const view = { tornadoes, filters: Core.defaultFilters(data.window), place: null, selected: null, preliminaryYears: [2026] };
 
 const tables = []; // the settings each table was created with
 UI.createSortableTable = (settings) => {
@@ -59,7 +59,7 @@ test('parishes keep their word in labels and lose it in tables', () => {
 test('the scope sentence, tiles and charts name the state', () => {
   assert.equal(Core.describeScope(2, view.filters, null), 'tornadoes touched Louisiana, 1977-2026');
   assertAboutLouisiana(textOf(UI.createStatTiles));
-  textOf((container) => UI.createYearChart({ container, preliminaryYears: [2026] }));
+  textOf((container) => UI.createYearChart({ container }));
   textOf(UI.createMonthChart);
   assert.equal(charts.length, 2);
   for (const { table, rows } of charts) {

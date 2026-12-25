@@ -43,3 +43,19 @@ test('large cities are named as soon as the map is ready, and give way to the ch
   labels.setSelected(null);
   assert.deepEqual(names(), ['Little Rock']);
 });
+
+test('with a state in focus only its places are named', () => {
+  Core.showState('ALL');
+  const labels = globalThis.TornadoUI.createLabels({ map, index: Core.buildPlaceIndex(sampleData()) });
+  const { STATES } = Core;
+  labels.focusOn(STATES.find(({ code }) => code === 'TX'));
+  labels.setChosen(null);
+  assert.deepEqual(names(), []);
+  labels.focusOn(STATES.find(({ code }) => code === 'AR'));
+  labels.setChosen(null);
+  assert.equal(names().length, 1);
+  labels.focusOn(null);
+  labels.setChosen(null);
+  assert.equal(names().length, 1);
+  Core.showState('AR');
+});

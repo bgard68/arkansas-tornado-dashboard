@@ -1,4 +1,5 @@
-// The State menu in the page header. Choosing a state opens the page for it.
+// The State menu in the page header. What choosing a state does is up to `go`: open its page,
+// or on the page with all states put it in focus.
 (() => {
   'use strict';
   const Core = globalThis.TornadoCore;
@@ -7,10 +8,11 @@
   /**
    * On Windows a closed menu changes with every arrow key. Leaving the page each time would stop
    * keyboard users at the next state on the list, so after such a change they press Enter or the
-   * button beside the menu. `go(code)` opens one of the `choices`.
+   * button beside the menu. `go(code)` opens one of the `choices`. show(code) says what the page
+   * shows now, when it changed without a new page.
    */
   function initStatePicker({ select, confirm, go, choices = Core.STATES }) {
-    const shown = Core.shownState().code;
+    let shown = Core.shownState().code;
     const menuName = (state) => Core.stateWord('menuName', state);
     let lastKey = null; // null after a mouse press or a touch
     let keyChangedIt = false; // the last key changed the closed menu
@@ -38,6 +40,10 @@
         event.preventDefault();
         open();
       }
+      if (event.key === 'Escape' && !confirm.hidden) {
+        event.preventDefault(); // it takes back the offer and does nothing else
+        reset();
+      }
       lastKey = event.key;
       keyChangedIt = false;
     });
@@ -49,6 +55,13 @@
     // The Back button can bring this page back as it was left, with the other state in the menu.
     addEventListener('pageshow', reset);
     reset();
+    return {
+      show(code) {
+        shown = code;
+        if (document.activeElement === confirm) select.focus(); // the button is about to disappear
+        reset();
+      },
+    };
   }
 
   Object.assign(UI, { initStatePicker });
