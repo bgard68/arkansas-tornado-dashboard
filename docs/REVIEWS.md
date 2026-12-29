@@ -15,6 +15,7 @@ The rules for the data are in [DATA.md](DATA.md) and [OTHER-STATES.md](OTHER-STA
 - [Never tested](#never-tested)
 - [The corrections of December 25](#the-corrections-of-december-25)
 - [Roads on the map: the review of December 28](#roads-on-the-map-the-review-of-december-28)
+- [Route numbers and the street map: the second review of December 28](#route-numbers-and-the-street-map-the-second-review-of-december-28)
 
 ## Who reviewed what
 
@@ -337,3 +338,72 @@ Two existing tests said that the data folder holds only the six tornado files. W
 3. **Every new test was proved.** The builders broke the code on purpose about 200 times, and QA 120 times, to see each test fail.
 4. **Look at the page, not only at the number.** The road color met its contrast figure while the drawn roads could not be seen. A thin line has to be measured as it is drawn.
 5. **Ask before changing a test, once for each test.** Two tests held the same rule, and the owner was asked about both.
+
+## Route numbers and the street map: the second review of December 28
+
+Two things were added the same day: route numbers on signs along the roads, and a Street map box that shows a street map from OpenStreetMap under the paths. The file format for the numbers was written and tested first. Four senior reviewers were asked about the plan before the building, three builders then worked at the same time, and the finished version went to five reviewers at once.
+
+### What the reviewers changed before anything was built
+
+| Finding | Found by | What was done |
+|---|---|---|
+| The rule for reading a number from a Census name accepts routes that no longer exist, such as US 66 | QA | Lists of each state's current Interstate and U.S. highways. The lists were compared once with Wikipedia's lists, and 18 numbers were left off |
+| The page sends no word of where it is, and OpenStreetMap answers such a request with a picture that says "Access blocked" | Designer | Each picture is asked for with the site's address and nothing more. The page itself still sends none |
+| The street map must not be on before the reader chooses it, and its address must not come from anywhere a visitor or a file can write | Security | Off on every visit, never remembered. The address is fixed in one file and cannot be replaced. Tests send hostile addresses, storage and data |
+| A list of numbers that something had put on every object would have been read as the file's | Security | Only the file's own list is read |
+| The order of the signs was decided twice, in the build and on the page | Architect | Once, in the build |
+
+### Who reviewed the finished version, and the result
+
+| Role | What it did | Result |
+|---|---|---|
+| Security and DevSecOps (one reviewer, both roles) | Opened the page in a browser with hostile addresses and storage, tried to replace the fixed address, sent 10,000 signs and signs with markup, gave the build hostile archives and names, and searched every added line for private text | Changes required: the first finding below. Nothing hostile got through. After the fixes the final version went back to this reviewer, whose approval was needed to publish |
+| Quality assurance (QA) | Used the page in a browser at two widths in both themes, with the keyboard, and with pictures made to fail | One moderate and three low defects |
+| Software architect | Structure, who holds what, duplication, and the six points of its first review | One finding to fix, the same as security's. The six points were done |
+| Designer | Looked at the real page in both themes at two widths | Approved on two conditions, both met |
+| Rules reviewer | The owner's standing rules | Two points: one test change that needed the owner's answer in plain words, and two lint exceptions |
+
+### Fixed
+
+| Finding | Found by | What was done |
+|---|---|---|
+| When the bar with the two boxes failed while the street map was on, the street map stayed on with no box left to switch it off, and OpenStreetMap went on being asked for pictures | Architect, security | A failure of the bar now switches the street map off and puts the map back as it was. Three tests fail without it |
+| While the street map was on, the browser's console filled with errors: the map library lets go of a picture by giving it an empty picture written as a `data:` address, which the page's policy refuses | QA, security | A picture that is let go has its address taken away instead. The policy was not widened. Seen in a browser: no such error while zooming, moving and unticking |
+| A hairline showed between the pictures of the street map, in both themes | Designer, QA | The pictures are painted without the library's blending |
+| On the dark map white signs were the brightest marks, brighter than the paths | Designer | Signs are dimmed on the dark map and not on the light one |
+| On the dark map the street map came light, and the strongest tornadoes, which are drawn palest there, were the hardest to see | Map builder | The dark theme turns the street map dark |
+| A sign "I-35" stood on I-35E in Dallas, from a Census record 0.9 km long | Data builder | A piece of a route shorter than 1 km gets no sign. Six more such pieces of interstates went with it |
+| Two lint exceptions in new tests | Rules reviewer | The tests were rewritten to need none |
+| The page and the README said different things about what OpenStreetMap receives, and gave two sizes for the largest file | Security | The same words and the same figure in both |
+
+One existing test was changed, with the owner's approval in plain words. It said that the page's policy names no outside address. It now requires the whole policy to be exactly as written, with one outside address, for pictures from OpenStreetMap, and fails if a second is added. No other existing test was changed except by adding to it.
+
+### Not fixed, and why
+
+| Item | Found by | Why it can wait |
+|---|---|---|
+| Business, bypass and lettered routes such as US 71B have no sign, nor do state routes that the Census files under a name only | QA | Their names in the Census files do not give a plain number. See [DATA.md](DATA.md#roads) |
+| The lists of current routes were compared with one source, on one day. State highway numbers were compared with none | Route checker | A second source would take as long again. The build prints every name that gave no number |
+| A sign follows the Census name of a road, which can be an older line of the route: a "67" stands on Broadway Street in Little Rock | QA | The Census file does name that street "US Hwy 67" |
+| At zoom 8 to 11 a small move of the map can make a sign move or disappear | QA | Signs give way to place names, which change with the view. It does not happen from zoom 12 |
+| At zoom 9 over Rogers and Springdale, I-49 has no shield: place names take the room | Designer | It has two from zoom 11 |
+| On a phone the bar under the map is taller with both boxes ticked and the notes shown | Designer, QA | Nothing is cut off |
+| With the street map on, the notes are one paragraph, with the caution last | Designer | All of it is shown and read out |
+| The map module grew from 159 to about 220 lines and now also holds the street map's effects | Architect | Coordination only. A split is named for the next change that grows it |
+| The kinds of road are keyed in four places on the page | Architect | Tests hold them together |
+| OpenStreetMap promises no service and may block a site without notice | Known from its policy | The street map is an extra. When its pictures do not come, the box unticks itself and says so |
+
+### Never tested
+
+- CodeQL had not run on this change when it was reviewed. It runs only on GitHub, after publishing.
+- What OpenStreetMap receives was read from the code and from the pictures' addresses in a browser, not from the network itself.
+- Whether OpenStreetMap serves pictures to the published site. It did to a copy served from this computer.
+- A real phone or touch screen, Firefox and Safari, and a screen reader.
+- The last fix to the zoom limit when the street map goes off was not proved by breaking it on purpose. Its test passes.
+
+### What kept the gaps small, and what did not
+
+1. **Ask the reviewers before building.** Two of the five findings above would have been built wrong: signs for routes that no longer exist, and a street map of "Access blocked" pictures.
+2. **Check the builders' claims.** The lead compared all seven files with the published ones and ran every test again, and did not pass a builder's figures on unread.
+3. **A fix made during a review is not reviewed.** Fixes were made while reviewers were still reading. Security said so, and the final version went back to it.
+4. **A stand-in cannot show what the real thing does.** The console errors and the hairlines appear only with the real map library in a real browser. Both were found by looking.

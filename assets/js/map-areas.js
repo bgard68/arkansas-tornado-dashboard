@@ -22,12 +22,16 @@
     let focus = { state: null, index };
     const isInFocus = ({ id }) => focus.state === null || Core.stateOfPlace(id) === focus.state;
 
+    // Over the street map a county or a city is its outline alone: a fill would cover the streets.
+    let seeThrough = false;
+    const overStreets = (look) => (seeThrough ? { ...look, fillOpacity: 0 } : look);
+
     /** Beside the state in focus a county is only a dim outline: no tip, no click. */
     function countyLook(county) {
       const inFocus = isInFocus(county);
-      return { ...countyStyle(inFocus ? getPalette() : getPalette().dimmed), interactive: inFocus };
+      return { ...overStreets(countyStyle(inFocus ? getPalette() : getPalette().dimmed)), interactive: inFocus };
     }
-    const cityLook = () => cityStyle(getPalette());
+    const cityLook = () => overStreets(cityStyle(getPalette()));
     const warnedLook = () => warnedStyle(getPalette());
 
     /** Adds one polygon per item to the group, in the style that `lookOf` gives it. */
@@ -132,6 +136,12 @@
         restyleCounties();
         warned.clearLayers();
         fill(warned, list, warnedLook);
+      },
+      /** Counties and cities without their fills, for the street map, or with them again. They take a click either way. */
+      setSeeThrough(on) {
+        seeThrough = on;
+        restyleCounties();
+        for (const group of cityGroups()) group.setStyle(cityLook());
       },
       restyle() {
         const { accent } = getPalette();

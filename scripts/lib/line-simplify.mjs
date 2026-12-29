@@ -2,13 +2,10 @@
 // neighbours (the Douglas-Peucker method). Pure: no input, output or clock.
 //
 // A point is [lat, lon] in whole ten-thousandths of a degree, like everywhere in the roads build.
-import { COORDINATE_DECIMALS, ROADS } from './config.mjs';
+import { ROADS } from './config.mjs';
 import { pointToSegment } from './geometry.mjs';
+import { METRES_PER_UNIT, UNITS_PER_DEGREE } from './road-measure.mjs';
 import { workLimit } from './work-limit.mjs';
-
-const UNITS_PER_DEGREE = 10 ** COORDINATE_DECIMALS;
-/** A degree of latitude is taken as 111,320 metres, a little more than it is in these states. */
-const METRES_PER_UNIT = 111_320 / UNITS_PER_DEGREE;
 
 /**
  * The points as [x, y] in metres from the first one. East-west distances use the latitude

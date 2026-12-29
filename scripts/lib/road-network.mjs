@@ -4,10 +4,10 @@
 // A point is [lat, lon] in whole ten-thousandths of a degree. Two roads share a stretch when
 // they share both of its end points after rounding, which holds for a source drawn from one
 // set of edges.
-import { COORDINATE_DECIMALS, ROADS } from './config.mjs';
+import { ROADS } from './config.mjs';
+import { UNITS_PER_DEGREE } from './road-measure.mjs';
 import { workLimit } from './work-limit.mjs';
 
-const UNITS_PER_DEGREE = 10 ** COORDINATE_DECIMALS;
 /** Added to a latitude and to a longitude so that neither is below zero. */
 const LAT_OFFSET = 90 * UNITS_PER_DEGREE;
 const LON_OFFSET = 180 * UNITS_PER_DEGREE;

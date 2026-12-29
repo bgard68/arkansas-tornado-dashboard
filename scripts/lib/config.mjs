@@ -1,4 +1,5 @@
 // Fixed settings: where data comes from, and the limits a refresh must respect.
+import { INTERSTATE, STATE_HIGHWAY, US_HIGHWAY } from './road-classes.mjs';
 
 /** The night shown as "last night" unless --night is given. */
 export const DEFAULT_NIGHT = '2026-12-22';
@@ -71,17 +72,102 @@ export const ROADS = {
    */
   maxWorkSteps: 60_000_000,
   /**
-   * A build stops when a state has fewer lines or points than these, because the source is
-   * then broken or cut short. Each is about nine tenths of what the 2025 files give.
+   * A build stops when a state has fewer lines, points or route numbers than these, because
+   * the source is then broken or cut short. Each is about nine tenths of what the 2025 files give.
    */
   minimums: {
-    AR: { lines: 3_200, points: 54_000 },
-    LA: { lines: 5_500, points: 52_000 },
-    MS: { lines: 2_200, points: 34_000 },
-    MO: { lines: 2_750, points: 45_000 },
-    OK: { lines: 2_350, points: 25_000 },
-    TN: { lines: 3_800, points: 59_000 },
-    TX: { lines: 7_900, points: 73_000 },
+    AR: { lines: 3_200, points: 54_000, labels: 1_900 },
+    LA: { lines: 5_500, points: 52_000, labels: 2_160 },
+    MS: { lines: 2_200, points: 34_000, labels: 1_330 },
+    MO: { lines: 2_750, points: 45_000, labels: 1_550 },
+    OK: { lines: 2_350, points: 25_000, labels: 1_600 },
+    TN: { lines: 3_800, points: 59_000, labels: 1_600 },
+    TX: { lines: 7_900, points: 73_000, labels: 3_650 },
+  },
+  /** The route numbers on interstates, U.S. highways and state highways: scripts/lib/route-labels.mjs. */
+  labels: {
+    /**
+     * For each class that carries numbers: a route has about one number for every stretch of
+     * `everyMetres`, and no two numbers of one route are closer than `apartMetres`. At zoom
+     * 13, the closest that shows roads, a map 1,300 pixels wide is about 20 kilometres
+     * across, so it shows a number or two of an interstate or U.S. highway that crosses it.
+     * State highways are many, so theirs are wider apart, which keeps the files small.
+     * `apartMetres` is more than half of `everyMetres`, so that a place on one side of a
+     * divided highway always has a number of the other side this close, and gets none of
+     * its own.
+     */
+    spacing: new Map([
+      [INTERSTATE, { everyMetres: 10_000, apartMetres: 6_000 }],
+      [US_HIGHWAY, { everyMetres: 10_000, apartMetres: 6_000 }],
+      [STATE_HIGHWAY, { everyMetres: 15_000, apartMetres: 9_000 }],
+    ]),
+    /**
+     * The interstates and U.S. highways that carry their number in each state: see
+     * listedRoutes in scripts/lib/route-number.mjs. The Census names include designations
+     * that are stale or wrong, so a number is only written when it is listed here. A number
+     * that is not listed is reported by the build and gets no label. State highways need no
+     * list.
+     *
+     * Each list is the numbers that the 2025 Census file of the state names plainly, less
+     * those that were not found when they were compared once, on December 28, 2026, with
+     * Wikipedia's "List of Interstate Highways in <state>" and "List of U.S. Highways in
+     * <state>": one source for each state, and every number not found was asked about twice.
+     * Left off for that reason: U.S. 217 in Arkansas; U.S. 22 in Louisiana; U.S. 3, 25, 66,
+     * 79 and 175 in Missouri; U.S. 17, 58, 66 and 94 in Oklahoma; Interstate 181 and U.S. 29
+     * in Tennessee; Interstate 49 and U.S. 66, 100, 114 and 130 in Texas.
+     */
+    listed: {
+      AR: {
+        interstates: [30, 40, 49, 55, 430, 440, 530, 540, 555, 630],
+        usHighways: [49, 59, 61, 62, 63, 64, 65, 67, 70, 71, 79, 82, 165, 167, 270, 271, 278, 371, 412, 425],
+      },
+      LA: {
+        interstates: [10, 12, 20, 49, 55, 59, 110, 210, 220, 310, 510, 610],
+        usHighways: [11, 51, 61, 63, 65, 71, 79, 80, 84, 90, 165, 167, 171, 190, 371, 425],
+      },
+      MS: {
+        interstates: [10, 20, 22, 55, 59, 69, 110, 220, 269],
+        usHighways: [11, 45, 49, 51, 61, 72, 78, 80, 82, 84, 90, 98, 278],
+      },
+      MO: {
+        interstates: [29, 35, 44, 49, 55, 57, 64, 70, 72, 155, 170, 229, 255, 270, 435, 470, 635, 670],
+        usHighways: [24, 36, 40, 50, 54, 56, 59, 60, 61, 62, 63, 65, 67, 69, 71, 136, 159, 160, 166, 169, 275, 412],
+      },
+      OK: {
+        interstates: [35, 40, 44, 235, 240, 244, 335],
+        usHighways: [54, 56, 59, 60, 62, 64, 69, 70, 75, 77, 81, 83, 169, 177, 183, 259, 266, 270, 271, 277, 281, 283, 287, 377, 385, 412],
+      },
+      TN: {
+        interstates: [24, 26, 40, 55, 65, 75, 81, 140, 155, 240, 269, 275, 440, 640, 840],
+        usHighways: [11, 19, 23, 25, 27, 31, 41, 43, 45, 51, 58, 61, 64, 70, 72, 74, 76, 78, 79, 127, 129, 231, 321, 411, 412, 421, 431, 441, 641],
+      },
+      TX: {
+        interstates: [2, 10, 14, 20, 27, 30, 35, 37, 40, 44, 45, 69, 110, 169, 410, 610, 635, 820],
+        usHighways: [54, 57, 59, 60, 62, 67, 69, 70, 71, 75, 77, 79, 80, 81, 82, 83, 84, 85, 87, 90, 96, 175, 180, 181, 183, 190, 259, 271, 277, 281, 283, 285, 287, 290, 377, 380, 385],
+      },
+    },
+    /**
+     * A route whose lines in a state are shorter than this together gets no number, and so
+     * does a connected piece of a route that is shorter than this: so short a piece under a
+     * route's name is more often a slip in the source than a road.
+     */
+    shortestMetres: 1_000,
+    /** The classes whose passed-over short pieces the build lists one by one; the rest are only counted. */
+    stubsListed: [INTERSTATE, US_HIGHWAY],
+    /**
+     * A number is moved from its route in the source onto the drawn line of its class, when
+     * one runs this close. Thinning leaves a line within `toleranceMetres` of the source, so
+     * the route's own line always does; the rest allows for the rounding of positions.
+     */
+    snapMetres: 25,
+    /** A file is not written when a number in it lies farther than this from every road of its class. */
+    onRoadMetres: 50,
+    /**
+     * The most steps that placing, ordering and checking one state's route numbers may take:
+     * see scripts/lib/work-limit.mjs. The 2025 files need 1.2 to 2.8 million (Texas the most),
+     * so this is more than ten times the largest. A state whose lists are empty needs less.
+     */
+    maxWorkSteps: 30_000_000,
   },
 };
 

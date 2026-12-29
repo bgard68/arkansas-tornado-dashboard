@@ -18,11 +18,13 @@
    * `onStatus({ on, zoom, kinds, loading, failed })` gets what the words beside the switch need:
    * `kinds` are the kinds of road on the map now, `loading` and `failed` are names of states.
    * `guard(work)` is the page's: it runs `work`, and a failure in it shows by the switch.
+   * `numbers` writes the route numbers: `show(lists)` those of the roads on the map, `clear()` none.
    */
-  function createRoadLayers({ map, renderer, index, getPalette, getFocus, afterAdd, onStatus, guard }) {
+  function createRoadLayers({ map, renderer, index, getPalette, getFocus, afterAdd, onStatus, guard, numbers }) {
     let on = false;
     let tier = Core.zoomTier(map.getZoom());
     const drawn = new Map(); // a state's lines, one layer for each kind of road, made once per visit
+    const routeLabels = new Map(); // a state's route numbers, in the order of its file
     const loading = new Set();
     const failed = new Set(); // not tried again until the switch is used again
 
@@ -35,16 +37,26 @@
     const everyLayer = () => [...drawn.values()].flat();
 
     /** One layer for all lines of a kind: thousands of single lines would slow every redraw. */
-    function build(state, byClass) {
+    function build(state, byClass, labels) {
       const kinds = Core.ROAD_CLASSES.filter(({ id }) => byClass.get(id).length > 0);
       drawn.set(state, kinds.map((kind) => ({
         kind, layer: L.polyline(byClass.get(kind.id), { renderer, interactive: false, opacity: 1, ...look(kind) }),
       })));
+      routeLabels.set(state, labels);
+    }
+
+    /** A road's number is shown only while the lines of its kind and state are on the map. */
+    function showNumbers() {
+      numbers.show([...drawn].map(([state, layers]) => {
+        const kinds = layers.filter(({ layer }) => map.hasLayer(layer)).map(({ kind }) => kind.id);
+        return Core.routeNumbersAt(routeLabels.get(state), kinds, map.getZoom());
+      }));
     }
 
     /**
      * Roads work runs under the guard of the Roads switch, so a failure costs the roads and not
-     * the map. After one, the lines come off the map: they would no longer follow the zoom.
+     * the map. After one, the lines and their numbers come off the map: they would no longer
+     * follow the zoom.
      */
     function safely(work) {
       let finished = false;
@@ -52,15 +64,17 @@
         work();
         finished = true;
       });
-      if (!finished) everyLayer().forEach(({ layer }) => layer.remove());
+      if (finished) return;
+      everyLayer().forEach(({ layer }) => layer.remove());
+      numbers.clear();
     }
 
     function load(state) {
       loading.add(state);
-      UI.loadRoads(state, (byClass) => safely(() => {
+      UI.loadRoads(state, (byClass, labels) => safely(() => {
         loading.delete(state);
         if (byClass === null) failed.add(state);
-        else build(state, byClass);
+        else build(state, byClass, labels);
         refresh();
       }));
     }
@@ -102,6 +116,7 @@
         }
       }
       if (added) sendToBack();
+      showNumbers();
       const namesOf = (states) => states.map(({ name }) => name);
       const onMap = everyLayer().filter(({ layer }) => map.hasLayer(layer));
       onStatus({
@@ -124,7 +139,15 @@
       refresh();
     }
 
-    return { show: (next) => safely(() => show(next)), refresh: refreshSafely, restyle: () => safely(restyle) };
+    return {
+      show: (next) => safely(() => show(next)),
+      refresh: refreshSafely,
+      restyle: () => safely(restyle),
+      /** For when the names on the map were written again: the numbers go where they left room. */
+      renumber() {
+        if (on) safely(showNumbers);
+      },
+    };
   }
 
   Object.assign(UI, { createRoadLayers });

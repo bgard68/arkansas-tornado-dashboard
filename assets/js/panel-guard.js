@@ -14,8 +14,10 @@
   /**
    * Builds a part with `create()` and returns a function that runs `action(part)` on it.
    * After a failure the part stays in its error state and later actions do nothing.
+   * `onFailure()` runs once the failure is shown, for what the page must undo when the part
+   * is gone. It is not guarded here: what it does has a guard of its own.
    */
-  function guardPanel(name, container, create) {
+  function guardPanel(name, container, create, onFailure = () => {}) {
     let part = null;
     const attempt = (work) => {
       try {
@@ -23,6 +25,7 @@
       } catch (error) {
         part = null;
         reportFailure(name, container, error);
+        onFailure();
       }
     };
     attempt(() => { part = create(); });

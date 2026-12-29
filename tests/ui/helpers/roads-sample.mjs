@@ -5,7 +5,7 @@ import { fakeDocument } from './fake-dom.mjs';
 import { fakeShape } from './fake-map.mjs';
 
 // Without state-data.js: the roads are loaded without the tornado loader.
-for (const file of ['dom', 'panel-guard', 'tornado-view', 'map-areas', 'map-state-lines', 'road-files', 'map-roads', 'roads-control', 'map']) {
+for (const file of ['dom', 'panel-guard', 'tornado-view', 'map-areas', 'map-state-lines', 'road-files', 'map-route-numbers', 'map-roads', 'roads-control', 'map']) {
   await import(`../../../assets/js/${file}.js`);
 }
 const UI = globalThis.TornadoUI;
@@ -18,6 +18,9 @@ export const roadsFile = (code, lines = [1, 2, 2, 3, 3, 3, 4, 4, 4, 4].map((kind
   schemaVersion: 1, state: code, source: { name: 'made up' }, lines,
 });
 
+/** The same file with route numbers, each [kind, number, lat, lon] as scripts/lib/roads.mjs writes them. */
+export const roadsFileWithNumbers = (code, labels) => ({ ...roadsFile(code), labels });
+
 export const palette = {
   land: 'land', border: 'border', stateLine: 'line', stateHighlight: 'bright', city: 'city', cityBorder: 'city border',
   accent: 'accent', warned: 'warned', road: 'road gray', dimmed: { land: 'dim land', border: 'dim border', stateLine: 'dim line' },
@@ -28,7 +31,11 @@ Object.assign(UI, {
     const path = fakeShape('path');
     return { show() { path.remove().addTo(); }, select() {}, setTier() {}, restyle() {} };
   },
-  createLabels: () => ({ focusOn() {}, setChosen() {}, setSelected() {} }),
+  // No names, so they take no room. A test of the names loads map-labels.js after this file.
+  createLabels: () => ({
+    focusOn() {}, setChosen() {}, setSelected() {},
+    layout: () => ({ view: { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, taken: [], path: [], clearance: 0 }),
+  }),
   readPalette: () => ({ ...palette }),
 });
 

@@ -88,7 +88,10 @@ test('the page has a strict content policy and no inline script or style', async
   const html = await readFile(new URL('index.html', ROOT), 'utf8');
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(policy, /default-src 'none'/);
-  assert.doesNotMatch(policy, /unsafe|\*|https?:|data:|blob:/);
+  // One outside address, for the street map's pictures only. Any other change to the policy fails here.
+  assert.equal(policy, "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://tile.openstreetmap.org; base-uri 'none'; form-action 'none'");
+  assert.doesNotMatch(policy, /unsafe|\*|http:|data:|blob:/);
+  assert.equal(policy.match(/https:/g).length, 1, 'one outside address and no more');
   assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=/i);
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/i);
   for (const [, address] of html.matchAll(/(?:src|<link[^>]*href)="([^"]+)"/g)) {
@@ -108,6 +111,22 @@ test('a panel that fails shows an error, logs it, and leaves later panels alone'
   assert.match(broken.textContent, /The map could not be shown/);
   assert.equal(log.mock.callCount(), 1);
   assert.equal(log.mock.calls[0].arguments[1].message, 'boom');
+});
+
+test('a part can name what the page must undo when it fails: told once, after the error shows, and never on success', (t) => {
+  t.mock.method(console, 'error', () => {});
+  const container = fakeDocument.createElement('div');
+  const told = [];
+  const part = { go(fails) { if (fails) throw new Error('boom'); } };
+  const withPart = UI.guardPanel('The roads', container, () => part, () => told.push(container.textContent));
+  withPart((made) => made.go(false));
+  assert.deepEqual(told, []);
+  withPart((made) => made.go(true));
+  withPart((made) => made.go(true)); // after a failure nothing runs, so nothing fails again
+  assert.deepEqual(told, ['The roads could not be shown. The rest of the page still works.']);
+  const unbuilt = [];
+  UI.guardPanel('The roads', fakeDocument.createElement('div'), () => { throw new Error('boom'); }, () => unbuilt.push(1));
+  assert.deepEqual(unbuilt, [1], 'a part that cannot be built says so too');
 });
 
 test('a part that cannot be built shows the error too, even if it was hidden', (t) => {

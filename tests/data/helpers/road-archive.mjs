@@ -1,6 +1,7 @@
 // Builds small ZIP archives and shapefiles in memory for the roads tests. Every length and
 // count a reader has to check can be set wrongly on purpose.
 import { crc32, deflateRawSync } from 'node:zlib';
+import { ROADS } from '../../../scripts/lib/config.mjs';
 
 export const BASE = 'tl_2025_05_prisecroads';
 export const NAD83 = 'GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",SPHEROID["GRS_1980",6378137,298.257222101]],PRIMEM["Greenwich",0],UNIT["Degree",0.017453292519943295]]';
@@ -110,15 +111,42 @@ export function dbfOf(rows, columns = ROAD_COLUMNS, { endMark = true } = {}) {
 }
 
 /**
- * A roads archive like the Census ones. Each road is { type, kind, parts }: the route type
- * (RTTYP), the feature class (MTFCC) and the line's parts as lists of [lon, lat].
+ * Names for the made-up roads of an archive that give none: `name(type, kind, index)`. In the
+ * Census files nearly every interstate, U.S. highway and state highway is named after its
+ * route, so these are too. The interstates take the numbers that Arkansas lists for its
+ * interstates in turn, and the U.S. highways those it lists for U.S. highways, as only a
+ * listed number is written on the map: see `listed` in scripts/lib/config.mjs. Each state
+ * highway is a route of its own: the numbers run from 1 to 999 and then start again.
+ */
+function usualNames() {
+  const { interstates, usHighways } = ROADS.labels.listed.AR;
+  let [interstateCount, usHighwayCount] = [0, 0];
+  return (type, kind, index) => {
+    if (type === 'I' && kind === 'S1100') {
+      interstateCount += 1;
+      return `I- ${interstates[(interstateCount - 1) % interstates.length]}`;
+    }
+    if (type === 'U') {
+      usHighwayCount += 1;
+      return `US Hwy ${usHighways[(usHighwayCount - 1) % usHighways.length]}`;
+    }
+    return type === 'S' ? `State Hwy ${1 + (index % 999)}` : `Road ${index}`;
+  };
+}
+
+/**
+ * A roads archive like the Census ones. Each road is { type, kind, parts, name }: the route
+ * type (RTTYP), the feature class (MTFCC), the line's parts as lists of [lon, lat], and the
+ * name (FULLNAME), which may be left out: see usualNames.
  * `files` replaces or adds whole files by their ending, such as { '.prj': Buffer }, and
  * `entry` may change what the archive states about a file; see zipOf.
  */
 export function roadsZip(roads, { base = BASE, files = {}, entry = (file) => file } = {}) {
+  const usualName = usualNames();
   const content = {
     '.shp': shpOf(roads.map(({ parts }) => parts)),
-    '.dbf': dbfOf(roads.map(({ type, kind }, index) => ({ LINEARID: String(1100000000000 + index), FULLNAME: `Road ${index}`, RTTYP: type, MTFCC: kind }))),
+    '.dbf': dbfOf(roads.map(({ type, kind, name }, index) => (
+      { LINEARID: String(1100000000000 + index), FULLNAME: name ?? usualName(type, kind, index), RTTYP: type, MTFCC: kind }))),
     '.prj': Buffer.from(NAD83),
     ...files,
   };

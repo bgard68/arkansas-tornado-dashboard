@@ -4,6 +4,7 @@ import { ROADS } from './config.mjs';
 import { simplifyLine } from './line-simplify.mjs';
 import { ROAD_CLASS_IDS } from './road-classes.mjs';
 import { joinRoads } from './road-network.mjs';
+import { findLabelProblems } from './route-label-checks.mjs';
 import { readAssignment, toJson } from './serialize.mjs';
 import { workLimit } from './work-limit.mjs';
 
@@ -47,7 +48,8 @@ const isOnePoint = (points) => points.every(([lat, lon]) => lat === points[0][0]
  * far thinning moved a line at most, and what was left out: source roads shorter than the
  * rounding (`tooShort`), loops smaller than the tolerance that touch no other road
  * (`tooSmall`), and lines that thinning made the same as a line already there, such as the
- * other side of a divided road between two crossings (`same`). `work` counts the steps that
+ * other side of a divided road between two crossings (`same`). `drawn` is the same lines
+ * before they are packed, for placing the route numbers on them. `work` counts the steps that
  * joining and thinning take and stops them at its limit: see scripts/lib/work-limit.mjs. The
  * steps depend on the order of the roads; what is returned does not.
  * @param {{classId: number, points: number[][]}[]} roads
@@ -57,6 +59,7 @@ const isOnePoint = (points) => points.every(([lat, lon]) => lat === points[0][0]
 export function buildRoadLines(roads, toleranceMetres = ROADS.toleranceMetres, work = workLimit(ROADS.maxWorkSteps, 'These roads')) {
   const byClass = new Map(ROAD_CLASS_IDS.map((id) => [id, { lines: 0, points: 0 }]));
   const lines = [];
+  const drawn = [];
   const packed = new Set();
   let [movedMetres, tooSmall, same] = [0, 0, 0];
   // The most important class comes first, so of two lines that are the same it is the one kept.
@@ -76,18 +79,28 @@ export function buildRoadLines(roads, toleranceMetres = ROADS.toleranceMetres, w
     byClass.get(classId).lines += 1;
     byClass.get(classId).points += thinned.points.length;
     lines.push([classId, text]);
+    drawn.push({ classId, points: thinned.points });
   }
   const tooShort = roads.filter(({ points }) => isOnePoint(points)).length;
-  return { lines, counts: { byClass, movedMetres, tooShort, tooSmall, same } };
+  return { lines, drawn, counts: { byClass, movedMetres, tooShort, tooSmall, same } };
 }
 
-/** A roads file as an object, its keys in the order they are written. */
-export const roadsFile = ({ state, source, lines }) => ({ schemaVersion: SCHEMA_VERSION, state: state.code, source, lines });
+/**
+ * A roads file as an object, its keys in the order they are written. `labels` are the route
+ * numbers, each [classId, number, lat, lon] in degrees and in the order the page takes them;
+ * a file made without any has no such key.
+ */
+export const roadsFile = ({ state, source, lines, labels }) => (
+  { schemaVersion: SCHEMA_VERSION, state: state.code, source, lines, ...(labels !== undefined && { labels }) });
 
-/** One assignment of plain JSON, one road per line, so that a change shows as a short diff. */
-export function serializeRoads({ lines, ...rest }) {
+/**
+ * One assignment of plain JSON, one road per line, so that a change shows as a short diff.
+ * The route numbers follow the roads on the line that closes their list, all on that line.
+ */
+export function serializeRoads({ lines, labels, ...rest }) {
   const head = Object.entries(rest).map(([key, value]) => `"${key}":${toJson(value)}`);
-  return `${PREFIX}{\n${[...head, `"lines":[\n${lines.map(toJson).join(',\n')}\n]`].join(',\n')}\n}${SUFFIX}`;
+  const numbers = labels === undefined ? '' : `,"labels":${toJson(labels)}`;
+  return `${PREFIX}{\n${[...head, `"lines":[\n${lines.map(toJson).join(',\n')}\n]`].join(',\n')}${numbers}\n}${SUFFIX}`;
 }
 
 /** Reads a published roads file back into an object. */
@@ -100,13 +113,16 @@ const total = (byClass, key) => [...byClass.values()].reduce((sum, entry) => sum
 /**
  * Why a roads file must not be published; an empty list when it is sound. `readRoads` is the
  * page's own reader, so the build never writes a file that the page would refuse. `minimum`
- * is the fewest lines and points the state may have, and `maxBytes` the largest file.
- * @param {{text: string, counts: {byClass: Map<number, {lines: number, points: number}>}, state: {code: string},
- *   readRoads: (data: unknown, state: {code: string}) => {ok: boolean, problem?: string, byClass?: Map<number, number[][][]>},
- *   minimum?: {lines: number, points: number}, maxBytes?: number}} file
+ * is the fewest lines, points and route numbers the state may have, and `maxBytes` the
+ * largest file. `counts.labels` is how many route numbers were placed, none unless it is
+ * given; each must read back, and lie on a road of its class: see
+ * scripts/lib/route-label-checks.mjs, which `labelWork` is for.
+ * @param {{text: string, counts: {byClass: Map<number, {lines: number, points: number}>, labels?: number}, state: {code: string},
+ *   readRoads: (data: unknown, state: {code: string}) => {ok: boolean, problem?: string, byClass?: Map<number, number[][][]>, labels?: object[]},
+ *   minimum?: {lines: number, points: number, labels?: number}, maxBytes?: number, labelWork?: {spend: (count: number) => void}}} file
  * @returns {string[]}
  */
-export function findRoadsProblems({ text, counts, state, readRoads, minimum = ROADS.minimums[state.code], maxBytes = ROADS.maxFileBytes }) {
+export function findRoadsProblems({ text, counts, state, readRoads, minimum = ROADS.minimums[state.code], maxBytes = ROADS.maxFileBytes, labelWork }) {
   const read = readRoads(deserializeRoads(text), state);
   if (!read.ok) return [`The page would refuse the file: ${read.problem}`];
   const problems = [];
@@ -122,6 +138,7 @@ export function findRoadsProblems({ text, counts, state, readRoads, minimum = RO
   else if (lines < minimum.lines || points < minimum.points) {
     problems.push(`Only ${lines} lines and ${points} points; at least ${minimum.lines} and ${minimum.points} are expected`);
   }
+  problems.push(...findLabelProblems({ read, placed: counts.labels ?? 0, fewest: minimum?.labels ?? 0, work: labelWork }));
   const bytes = Buffer.byteLength(text);
   if (bytes > maxBytes) problems.push(`The file would be ${bytes} bytes; the limit is ${maxBytes}`);
   return problems;

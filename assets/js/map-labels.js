@@ -11,7 +11,6 @@
   const ALL_STATES_STEP = [6, 130000]; // seven states side by side leave room for few names
   const COUNTY_LABEL_ZOOM = 7.75;
   const LINE_HEIGHT = 16; // as in map.css
-  const GAP = 3;
   const PATH_CLEARANCE = 6; // the selected path's halo, and a little air
 
   function minimumPopulation(zoom) {
@@ -19,17 +18,8 @@
     return steps.find(([below]) => zoom < below)?.[1] ?? 0;
   }
 
-  // The room a name takes. map.css centers every name on its point.
-  const boxAt = (width, point) => ({
-    left: point.x - width / 2 - GAP,
-    right: point.x + width / 2 + GAP,
-    top: point.y - LINE_HEIGHT / 2 - GAP,
-    bottom: point.y + LINE_HEIGHT / 2 + GAP,
-  });
-
-  const grow = ({ left, right, top, bottom }, by) => ({ left: left - by, right: right + by, top: top - by, bottom: bottom + by });
-
-  function createLabels({ map, index }) {
+  /** `onDraw()` runs each time the names were written again, for what has to fit in around them. */
+  function createLabels({ map, index, onDraw = () => {} }) {
     const pane = map.createPane('labels');
     pane.classList.add('map-labels', 'leaflet-zoom-hide');
     const ruler = document.createElement('canvas').getContext('2d');
@@ -48,6 +38,8 @@
     let [cities, counties] = [everyCity, everyCounty]; // of the state in focus, or all
     let chosenId = null;
     let selected = null;
+    let layout = null; // what the last drawing took, see layout() below
+    let shown = true; // not on the street map, which has names of its own
 
     // Most important first: the chosen place, then larger cities, then counties.
     function candidates(zoom) {
@@ -82,20 +74,28 @@
       const clearance = selected === null ? 0
         : Core.pathWidth(selected.ef, Core.zoomTier(map.getZoom())) / 2 + PATH_CLEARANCE;
       const nodes = [];
-      for (const item of candidates(map.getZoom())) {
+      for (const item of shown ? candidates(map.getZoom()) : []) {
         const point = map.latLngToLayerPoint(item.position);
-        const box = boxAt(widthOf(item), point);
-        if (!Core.boxInside(box, view) || taken.some((other) => Core.boxesOverlap(box, other))) continue;
-        if (Core.pathMeetsBox(path, grow(box, clearance))) continue;
+        // map.css centers every name on its point.
+        const box = Core.roomAround({ width: widthOf(item), height: LINE_HEIGHT }, point);
+        if (!Core.hasRoom(box, { view, taken, path, clearance })) continue;
         taken.push(box);
         nodes.push(labelNode(item.place, point));
       }
       pane.replaceChildren(...nodes);
+      layout = { view, taken, path, clearance };
+      onDraw();
     }
 
     map.on('moveend', draw);
     draw(); // the map already has its first view
     return {
+      /**
+       * What the names take, in the labels' own pixels: `view` is the map, `taken` the boxes of
+       * the zoom buttons and of every name, `path` the selected path, which nothing may come
+       * nearer than `clearance`.
+       */
+      layout: () => layout,
       /** `state` is one of Core.STATES, or null for all. The names are drawn again with the next view. */
       focusOn(state) {
         const isInFocus = ({ place }) => state === null || Core.stateOfPlace(place.id) === state;
@@ -103,6 +103,12 @@
       },
       setChosen(id) {
         chosenId = id;
+        draw();
+      },
+      /** Takes every name off the map, or writes them again. */
+      setShown(on) {
+        if (on === shown) return;
+        shown = on;
         draw();
       },
       setSelected(tornado) {

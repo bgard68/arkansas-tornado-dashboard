@@ -5,7 +5,7 @@
   const Core = globalThis.TornadoCore;
   const UI = globalThis.TornadoUI;
   const byId = (id) => document.getElementById(id);
-  const guard = (name, id, create) => UI.guardPanel(name, byId(id), () => create(byId(id)));
+  const guard = (name, id, create, onFailure) => UI.guardPanel(name, byId(id), () => create(byId(id)), onFailure);
 
   // The two menus in the page header also have to work when the data does not.
   const startColors = (onChange) => guard('The color choice', 'theme-field', () => UI.initTheme(byId('theme'), onChange));
@@ -90,6 +90,7 @@
     }
 
     const withLegend = guard('The legend', 'legend', UI.createLegend);
+    let streetSwitch = null; // only on a page that may ask for the street map, see addStreetSwitch()
     const withMap = guard('The map', 'map', (container) => UI.createMap({
       container,
       index: scope.index,
@@ -99,6 +100,7 @@
       onChooseTornado: chooseTornado,
       onTierChange: (tier) => withLegend((legend) => legend.setTier(tier)),
       onRoadsStatus: (status) => withRoads((control) => control.show(status)),
+      onStreetStatus: (status) => withRoads(() => streetSwitch?.show(status)),
       guardRoads: (work) => withRoads(() => work()),
     }));
     // Without the map the Roads box has nothing to switch, so it is not shown.
@@ -107,15 +109,38 @@
       withMap(() => { isThere = true; });
       byId('roads').hidden = !isThere;
     }
-    // The box and the roads on the map are one part: a failure in either shows here, not in the map.
-    const withRoads = guard('The roads', 'roads', (container) => UI.createRoadsControl({
-      container,
-      onToggle(on) {
-        withMap((map) => map.showRoads(on));
-        hideRoadsWithoutMap();
-      },
-      announce: (text) => announce(text, 'roads'),
-    }));
+    /** The Street map box, in the bar of the Roads box and under its guard. */
+    function addStreetSwitch(container) {
+      streetSwitch = UI.createStreetControl({
+        container,
+        onToggle(on) {
+          withMap((map) => map.showStreetMap(on));
+          hideRoadsWithoutMap();
+        },
+        announce: (text) => announce(text, 'roads'),
+      });
+      // A browser may tick the box by itself when the page is shown again. The page unticks it.
+      addEventListener('pageshow', ({ persisted }) => withRoads(() => streetSwitch.pageShown(persisted)));
+    }
+    // The boxes and the roads on the map are one part: a failure in either shows here, not in the map.
+    const withRoads = guard('The roads', 'roads', (container) => {
+      const control = UI.createRoadsControl({
+        container,
+        onToggle(on) {
+          withMap((map) => map.showRoads(on));
+          streetSwitch?.setRoadsTicked(on);
+          hideRoadsWithoutMap();
+        },
+        announce: (text) => announce(text, 'roads'),
+      });
+      // Offered only where its pictures would come: not on a page opened from a folder.
+      if (Core.streetMapAvailable(location.protocol)) addStreetSwitch(container);
+      return control;
+      // When the bar fails its boxes are gone. Where there was a Street map box, the street map
+      // goes with it: no one could switch it off, and its server must not be asked for more.
+    }, () => {
+      if (streetSwitch !== null) withMap((map) => map.endStreetMap());
+    });
     const withTabs = guard('The tabs', 'side-tabs', UI.initTabs);
 
     // These depend on the filters alone, so choosing a tornado does not redraw them.

@@ -92,6 +92,81 @@
   color: var(--accent);
 }
 
+/* A route number stands on a small road sign, on the road it names. The shape tells the kind of
+   road: a shield for an interstate or a U.S. highway, an oval for a state highway. Simplified
+   shapes, drawn here and not copied from the official signs. A sign has the same colors by day
+   and by night, and is dimmed a little on the dark map, where the paths must stay brightest. */
+.route-sign {
+  position: absolute;
+  width: 0;
+  height: 0;
+  filter: brightness(var(--sign-brightness));
+}
+
+.route-sign span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  color: var(--sign-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* A shield is cut from two layers: this one shows as the outline around the one inside. */
+.route-sign.interstate span,
+.route-sign.us span {
+  background: var(--sign-ink);
+  clip-path: var(--shield);
+}
+
+.route-sign.interstate span::before,
+.route-sign.us span::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--sign-white);
+  clip-path: var(--shield);
+}
+
+.route-sign.us span {
+  --shield: polygon(0 0, 24% 0, 50% 9%, 76% 0, 100% 0, 100% 58%, 86% 82%, 50% 100%, 14% 82%, 0 58%);
+}
+
+/* Blue under a red band, with the number in white on the blue. The outline is white. */
+.route-sign.interstate span {
+  --shield: polygon(0 0, 100% 0, 100% 58%, 86% 82%, 50% 100%, 14% 82%, 0 58%);
+  padding-top: 4px;
+  background: var(--sign-white);
+  color: var(--sign-white);
+  line-height: 15px;
+}
+
+.route-sign.interstate span::before {
+  background: linear-gradient(var(--sign-interstate-band) 0 5px, var(--sign-white) 5px 6px, var(--sign-interstate) 6px);
+}
+
+/* An oval. From three digits on it would be stretched, so it becomes a pill. */
+.route-sign.state span {
+  min-width: 28px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--sign-ink);
+  border-radius: 50%;
+  background: var(--sign-white);
+  line-height: 18px;
+}
+
+.route-sign.state.long span {
+  border-radius: 10px;
+}
+
 .leaflet-tooltip.map-tip,
 .chart-tip {
   padding: 8px 10px;
@@ -291,4 +366,25 @@
   width: 20px;
   height: 12px;
   border: 1.5px dashed var(--warned);
+}
+
+/* The Street map switch stands beside the Roads switch, in one row at every width, so the bar
+   is no taller for it. Its notes share the room of the Roads notes. */
+.roads-bar:has(.street-switch) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+}
+
+.roads-bar:has(.street-switch) .roads-words {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 600px) {
+  .roads-bar:has(.street-switch) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .roads-bar:has(.street-switch) .roads-words {
+    grid-column: auto;
+  }
 }

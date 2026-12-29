@@ -21,6 +21,10 @@
   const FIRST_CHARACTER = 63; // each character holds five bits and one "more follows" bit
   const MAX_GROUPS = 5; // enough for 180 degrees
   const MAX_LINES = 100_000;
+  /** The kinds of road that carry a route number on the map, and how the number is written. */
+  const ROUTE_PREFIXES = new Map([[1, 'I-'], [2, 'US '], [3, 'Hwy ']]);
+  const MAX_ROUTE_NUMBER = 9999; // Louisiana numbers its state routes into the thousands
+  const MAX_LABELS = 10_000;
   /** Every listed state lies inside this box. A point outside it is a damaged file. */
   const REGION = { south: 25, north: 41.5, west: -107.5, east: -81 };
 
@@ -62,9 +66,27 @@
 
   const isInRegion = ([lat, lon]) => lat >= REGION.south && lat <= REGION.north && lon >= REGION.west && lon <= REGION.east;
 
+  /** A route by name, such as "I-40", "US 67" or "Hwy 7": two kinds of road may share a number. */
+  const routeLabelText = (classId, number) => `${ROUTE_PREFIXES.get(classId)}${number}`;
+
   /**
-   * Checks a roads file and unpacks it. Returns { ok: true, byClass }, a Map from a road class
-   * id to its lines, or { ok: false, problem }. Nothing is drawn from a file that fails.
+   * One route number of a file, [classId, number, lat, lon] in degrees, as
+   * { classId, number, text, position: [lat, lon] }, or null when the entry is damaged. The map
+   * writes `number` on a sign whose shape tells the kind of road; `text` names the route.
+   */
+  function readRouteLabel(entry) {
+    if (!Array.isArray(entry) || entry.length !== 4) return null;
+    const [classId, number, lat, lon] = entry;
+    if (!ROUTE_PREFIXES.has(classId) || !Number.isInteger(number) || number < 1 || number > MAX_ROUTE_NUMBER) return null;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !isInRegion([lat, lon])) return null;
+    return { classId, number, text: routeLabelText(classId, number), position: [lat, lon] };
+  }
+
+  /**
+   * Checks a roads file and unpacks it. Returns { ok: true, byClass, labels }, or
+   * { ok: false, problem }. `byClass` is a Map from a road class id to its lines. `labels` are
+   * the route numbers, the most important first; a file from before there were any has none,
+   * and gives an empty list. Nothing is drawn from a file that fails.
    */
   function readRoads(data, state) {
     const fail = (problem) => ({ ok: false, problem });
@@ -79,8 +101,17 @@
       if (points === null || !points.every(isInRegion)) return fail(`road ${at + 1} is damaged`);
       byClass.get(classId).push(points);
     }
-    return { ok: true, byClass };
+    // The file's own list only: a value that something put on every object is not the file's.
+    const listed = (Object.hasOwn(data, 'labels') ? data.labels : null) ?? [];
+    if (!Array.isArray(listed) || listed.length > MAX_LABELS) return fail('the file has a damaged list of route numbers');
+    const labels = [];
+    for (const [at, entry] of listed.entries()) {
+      const label = readRouteLabel(entry);
+      if (label === null) return fail(`route number ${at + 1} is damaged`);
+      labels.push(label);
+    }
+    return { ok: true, byClass, labels };
   }
 
-  Object.assign(Core, { ROAD_CLASSES, ROADS_MAX_ZOOM, ROADS_CAUTION_ZOOM, ROADS_SCHEMA_VERSION, roadsPath, decodeRoadLine, readRoads });
+  Object.assign(Core, { ROAD_CLASSES, ROADS_MAX_ZOOM, ROADS_CAUTION_ZOOM, ROADS_SCHEMA_VERSION, roadsPath, decodeRoadLine, readRoads, routeLabelText });
 })();

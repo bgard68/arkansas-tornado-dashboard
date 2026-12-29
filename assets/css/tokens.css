@@ -30,6 +30,14 @@
   --warned: #a97bf0;
   --series: #5b8fd6;
   --error: #ff8f9c;
+  /* Road signs with route numbers. The colors are not set again for the light theme: a sign is
+     the same by day and by night. Only its brightness differs: on the dark map a white sign at
+     full strength would outshine the tornado paths. */
+  --sign-white: #ffffff;
+  --sign-ink: #111111;
+  --sign-interstate: #1f4e9c;
+  --sign-interstate-band: #c4202f;
+  --sign-brightness: 0.82;
 
   --gutter: 16px;
   --gap: 12px;
@@ -41,6 +49,7 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --sign-brightness: 1;
   --page: #f2f5f9;
   --surface: #ffffff;
   --raised: #e9eef5;

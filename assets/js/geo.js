@@ -90,7 +90,23 @@
   /** The same for a path of one or more points. */
   const pathMeetsBox = (points, box) => points.some((point, i) => segmentMeetsBox(points[Math.max(0, i - 1)], point, box));
 
+  const AIR = 3; // pixels kept free around whatever is written on the map
+  /** The room a name or a sign of this size takes when it is centered on `point`, with air around it. */
+  function roomAround({ width, height }, { x, y }) {
+    const [reach, rise] = [width / 2 + AIR, height / 2 + AIR];
+    return { left: x - reach, right: x + reach, top: y - rise, bottom: y + rise };
+  }
+
+  const grown = ({ left, right, top, bottom }, by) => ({ left: left - by, right: right + by, top: top - by, bottom: bottom + by });
+  /**
+   * Whether `box` may be written on the map: whole inside `view`, touching none of the boxes in
+   * `taken`, and no nearer than `clearance` to `path`, a list of { x, y } that may be empty.
+   */
+  const hasRoom = (box, { view, taken, path, clearance }) => boxInside(box, view)
+    && !taken.some((other) => boxesOverlap(box, other))
+    && !pathMeetsBox(path, grown(box, clearance));
+
   Object.assign(Core, {
-    distanceToPathMiles, pointInPolygons, boundingBox, pointInBounds, boxesOverlap, boxInside, pathMeetsBox,
+    distanceToPathMiles, pointInPolygons, boundingBox, pointInBounds, boxesOverlap, boxInside, pathMeetsBox, roomAround, hasRoom,
   });
 })();

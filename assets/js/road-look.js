@@ -80,5 +80,21 @@
     };
   }
 
-  Object.assign(Core, { roadsRange, roadClassesAt, roadWidth, roadsKey, roadsNotes });
+  const STREET_CAUTION_ZOOM = 11; // from here on single streets can be made out
+  /**
+   * What to say beside the Street map switch, each '' when there is nothing to say: `failure`
+   * when its pictures did not come, `source` for who is asked for them, `roads` when the Roads
+   * box is ticked and its lines give way, and `caution` once streets can be made out.
+   */
+  function streetMapNotes({ on, failed, zoom, roadsTicked }) {
+    return {
+      failure: failed ? 'The street map could not be loaded.' : '',
+      source: on ? 'Street map loads images from OpenStreetMap, which sees your internet address and the area you view.' : '',
+      roads: on && roadsTicked ? 'The street map has its own roads, so those of the Roads box are not drawn.' : '',
+      caution: on && steady(zoom) >= STREET_CAUTION_ZOOM
+        ? 'Paths are approximate. A line over a street or building does not mean it was hit.' : '',
+    };
+  }
+
+  Object.assign(Core, { steadyZoom: steady, roadsRange, roadClassesAt, roadWidth, roadsKey, roadsNotes, streetMapNotes });
 })();

@@ -79,6 +79,59 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     assert.equal(globalThis.TornadoUI.readPalette().road, road, 'the map draws roads in this color');
   });
 
+  test(`${theme}: a route number is read on its sign, and the sign is seen on every kind of land`, () => {
+    const mapCss = readFileSync(new URL('../../assets/css/map.css', import.meta.url), 'utf8');
+    /** The declarations of the rule for exactly these selectors, one to a line as in the file. */
+    const rule = (...selectors) => {
+      const start = `\n${selectors.join(',\n')} {\n`;
+      const from = mapCss.indexOf(start);
+      assert.notEqual(from, -1, selectors.join(', '));
+      return mapCss.slice(from + start.length - 1, mapCss.indexOf('}', from));
+    };
+    // A sign has the same colors by day and by night: they are set once, and not again for the light theme.
+    const set = Object.fromEntries(['white', 'ink', 'interstate', 'interstate-band'].map((name) => [name, THEMES.dark.get(`--sign-${name}`)]));
+    assert.deepEqual(set, { white: '#ffffff', ink: '#111111', interstate: '#1f4e9c', 'interstate-band': '#c4202f' });
+    // Only its brightness differs: on the dark map a sign is dimmed, so that the paths stay the brightest marks.
+    assert.deepEqual([...THEMES.light.keys()].filter((name) => name.startsWith('--sign-')), []);
+    const brightnessIn = (start) => {
+      const from = css.indexOf(start);
+      return [...css.slice(from, css.indexOf('}', from)).matchAll(/--sign-brightness: ([\d.]+);/g)].map(([, value]) => value);
+    };
+    const brightnessOf = { dark: brightnessIn(':root {'), light: brightnessIn(':root[data-theme="light"] {') };
+    assert.deepEqual(brightnessOf, { dark: ['0.82'], light: ['1'] });
+    assert.match(rule('.route-sign'), /\n {2}filter: brightness\(var\(--sign-brightness\)\);\n/);
+    /** A color as the browser paints it under that filter: each part of it times the brightness. */
+    const brightness = Number(brightnessOf[theme][0]);
+    const dimmed = (color) => `#${[1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * brightness).toString(16).padStart(2, '0')).join('')}`;
+    const sign = Object.fromEntries(Object.entries(set).map(([name, color]) => [name, dimmed(color)]));
+    assert.equal(sign.white, theme === 'dark' ? '#d1d1d1' : '#ffffff');
+    assert.ok(luminance(sign.white) <= (theme === 'dark' ? 0.65 : 1), 'by night a white sign is no brighter than a light gray');
+
+    // What the number is read against, kind by kind, as map.css paints it.
+    assert.match(rule('.route-sign span'), /\n {2}color: var\(--sign-ink\);\n/);
+    assert.match(rule('.route-sign.interstate span::before', '.route-sign.us span::before'), /\n {2}background: var\(--sign-white\);\n/);
+    assert.match(rule('.route-sign.state span'), /\n {2}background: var\(--sign-white\);\n/);
+    assert.match(rule('.route-sign.interstate span'), /\n {2}color: var\(--sign-white\);\n/);
+    assert.match(rule('.route-sign.interstate span::before'),
+      /\n {2}background: linear-gradient\(var\(--sign-interstate-band\) 0 5px, var\(--sign-white\) 5px 6px, var\(--sign-interstate\) 6px\);\n/);
+    const read = (number, ground) => contrast(sign[number], sign[ground]);
+    assert.ok(read('ink', 'white') >= 4.5, `black on a white sign is ${read('ink', 'white').toFixed(2)}`);
+    assert.ok(read('white', 'interstate') >= 4.5, `white on the blue of an interstate is ${read('white', 'interstate').toFixed(2)}`);
+    // The number stands below the red band. Should a digit reach it, it is still read there.
+    assert.ok(read('white', 'interstate-band') >= 4.5, `white on the red band is ${read('white', 'interstate-band').toFixed(2)}`);
+
+    // Seen on the land: where the sign itself is close to the land in brightness, its outline is not.
+    assert.match(rule('.route-sign.interstate span', '.route-sign.us span'), /\n {2}background: var\(--sign-ink\);\n/, 'the outline of a white shield');
+    assert.match(rule('.route-sign.state span'), /\n {2}border: 1px solid var\(--sign-ink\);\n/, 'the outline of an oval');
+    assert.match(rule('.route-sign.interstate span'), /\n {2}background: var\(--sign-white\);\n/, 'the outline of an interstate shield');
+    for (const land of ['--map-land', '--map-dim-land', '--map-city', '--map-outside']) {
+      for (const [name, body, outline] of [['a white sign', 'white', 'ink'], ['an interstate sign', 'interstate', 'white']]) {
+        const seen = Math.max(contrast(sign[body], colors.get(land)), contrast(sign[outline], colors.get(land)));
+        assert.ok(seen >= 3, `${name} on ${land} is ${seen.toFixed(2)}`);
+      }
+    }
+  });
+
   test(`${theme}: the border of the state in focus stands out from the land and from the other borders`, () => {
     const highlight = colors.get('--map-state-highlight');
     for (const land of ['--map-land', '--map-dim-land', '--map-outside']) assert.ok(contrast(highlight, colors.get(land)) >= 7, land);

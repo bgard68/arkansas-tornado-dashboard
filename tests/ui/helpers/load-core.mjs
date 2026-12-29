@@ -18,6 +18,8 @@ import '../../../assets/js/all-states.js';
 import '../../../assets/js/state-scope.js';
 import '../../../assets/js/roads.js';
 import '../../../assets/js/road-look.js';
+import '../../../assets/js/route-numbers.js';
+import '../../../assets/js/street-map.js';
 import '../fixtures/tornado-data.js';
 
 export const Core = globalThis.TornadoCore;

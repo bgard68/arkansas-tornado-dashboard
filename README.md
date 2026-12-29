@@ -35,19 +35,35 @@ The page opens with Arkansas. The **State** menu at the top switches to another 
 
 ## Roads on the map
 
-Tick **Roads** under the map to draw interstates, U.S. highways, state highways and other main roads as thin gray lines under the tornado paths. The box is off at first, and the choice is not remembered.
+Two boxes under the map add roads. Both are off at first, and neither choice is remembered.
+
+### The Roads box
+
+Tick **Roads** to draw interstates, U.S. highways, state highways and other main roads as thin gray lines under the tornado paths. These roads come from files that are part of this site.
 
 - Interstates show from zoom 7 and the other roads from zoom 8.5. From zoom 11 a note says that tornado paths are approximate and must not be read to the street. Closer than zoom 13 all roads are hidden. A note beside the box says when to zoom in or out.
-- A state's roads file, 120 to 380 KB, is loaded only when the box is ticked and that state is in view.
+- Route numbers show on signs: a blue shield with a red top for an interstate, a white shield for a U.S. highway and a white oval for a state highway. State highway numbers show from zoom 10. A sign never covers a place name or the selected path, so not every stretch has one.
+- Only a plain numbered route gets a sign. Business, bypass and lettered routes such as US 71B or I-35E get none, and neither does a stretch that two routes share. [The data notes](docs/DATA.md#roads) say how the numbers were checked and what is left out.
+- A state's roads file, 165 to 479 KB, is loaded only when the box is ticked and that state is in view.
 - Small local roads are not included. For the seven states their Census source files were about 765 MB zipped when measured once, on December 25, 2026. Main county roads that the Census Bureau lists as secondary roads are included as "other main road".
-- Roads have no names or numbers on the map, and cannot be chosen.
+- Roads have no names on the map, and cannot be chosen.
+
+### The Street map box
+
+Tick **Street map** to show a street map from OpenStreetMap under the tornado paths: local streets and their names, creeks and places, down to zoom 17.
+
+- Its pictures come from OpenStreetMap's server, not from this site. While the box is ticked, OpenStreetMap receives your internet address, your browser type, this site's address and the area you view. Nothing is sent until you tick it.
+- The street map has its own roads and names. While it is on, the lines and signs of the Roads box and the page's own place names are not drawn. County outlines and tornado paths stay.
+- It needs an internet connection and is not offered when the page is opened from a folder. OpenStreetMap does not promise the service: if its pictures do not come, the box unticks itself and says so.
+- Tornado paths are approximate. A line over a street or building does not mean it was hit.
+- © OpenStreetMap contributors. The map data is available under the Open Database License: see [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
 
 ## Run it
 
 There is nothing to install or build. Use whichever suits you:
 
 - Open the [live site](https://bgard68.github.io/arkansas-tornado-dashboard/).
-- Download the repository and double-click `index.html`. It works offline.
+- Download the repository and double-click `index.html`. It works offline, except for the Street map box, which is not offered there.
 - Run `npm start` to serve it from your own computer. This needs [Node.js](https://nodejs.org/).
 
 ## The night of December 22, 2026
@@ -65,7 +81,8 @@ For the other states, that night was checked on December 25. Each state's page h
 | [NWS Damage Assessment Toolkit](https://apps.dat.noaa.gov/stormdamage/damageviewer/) | Surveyed paths, mostly from 2016 on, and tornadoes after August 2026 |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | Archived NWS warnings and storm reports for the last night |
 | [U.S. Census Bureau](https://www.census.gov/) | County and city boundaries, city populations |
-| [U.S. Census Bureau, TIGER/Line Shapefiles 2025](https://www2.census.gov/geo/tiger/TIGER2025/PRISECROADS/) | Roads: interstates, U.S. highways, state highways and other main roads |
+| [U.S. Census Bureau, TIGER/Line Shapefiles 2025](https://www2.census.gov/geo/tiger/TIGER2025/PRISECROADS/) | Roads: interstates, U.S. highways, state highways and other main roads, and their route numbers |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | The street map under the paths, only while the Street map box is ticked. © OpenStreetMap contributors |
 
 Keep these limits in mind:
 
@@ -80,7 +97,7 @@ Keep these limits in mind:
 
 ## Architecture
 
-The page is plain HTML, CSS and JavaScript. It has no runtime npm dependencies, no server and no build step. [Leaflet](https://leafletjs.com/) is bundled, and nothing is loaded from another site.
+The page is plain HTML, CSS and JavaScript. It has no runtime npm dependencies, no server and no build step. [Leaflet](https://leafletjs.com/) is bundled. Nothing is loaded from another site unless you tick the Street map box, which shows map pictures from OpenStreetMap.
 
 ```text
 public sources -> scripts/build-data.mjs -> one data file per state -> index.html + assets/js

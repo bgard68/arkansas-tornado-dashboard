@@ -6,8 +6,9 @@
   const UI = (globalThis.TornadoUI ??= {});
 
   /**
-   * Calls `onDone(byClass)` with the lines of a sound file by kind of road, or `onDone(null)` when
-   * the file is missing or refused. `state` is one of Core.STATES, which also gives the path.
+   * Calls `onDone(byClass, labels)` with the lines of a sound file by kind of road and its route
+   * numbers, or `onDone(null)` when the file is missing or refused. `state` is one of Core.STATES,
+   * which also gives the path.
    */
   function loadRoads(state, onDone) {
     const path = Core.roadsPath(state.code);
@@ -19,7 +20,7 @@
     function receive() {
       const result = Core.readRoads(globalThis.TORNADO_ROADS ?? null, state);
       globalThis.TORNADO_ROADS = null; // must not be taken for the next file's
-      if (result.ok) onDone(result.byClass);
+      if (result.ok) onDone(result.byClass, result.labels);
       else refuse(result.problem);
     }
     globalThis.TORNADO_ROADS = null; // what an earlier file left must not be taken for this one
