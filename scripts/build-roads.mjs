@@ -8,14 +8,13 @@
 //          it; it is then dated by the file's own time
 //
 // An archive never changes under its name, so a copy in .cache/ is always used again.
-import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ALLOWED_HOSTS, DOWNLOAD_LIMITS, ROADS } from './lib/config.mjs';
 import { createDownloader } from './lib/download.mjs';
-import { openCache, writeAtomically } from './lib/files.mjs';
+import { fromFolder, openCache, writeAtomically } from './lib/files.mjs';
 import { errorMessages, formatProblems, printable } from './lib/report.mjs';
 import { readRoadSource, roadArchive } from './lib/road-source.mjs';
 import { buildRoadLines, findRoadsProblems, roadsFile, serializeRoads } from './lib/roads.mjs';
@@ -29,30 +28,6 @@ import '../assets/js/roads.js';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const CACHE = path.join(ROOT, '.cache');
 const { readRoads, roadsPath, routeLabelText } = globalThis.TornadoCore;
-
-/** Stands in for the download: the file of the same name in `folder`, and when it was put there. */
-function fromFolder(folder) {
-  let modified = null;
-  return {
-    async download(url) {
-      const file = path.join(folder, path.basename(new URL(url).pathname));
-      // Opened once, so the file that is measured is the file that is read, whatever is done
-      // to the name in between.
-      const handle = await open(file);
-      try {
-        const { size, mtime } = await handle.stat();
-        if (size === 0 || size > DOWNLOAD_LIMITS.maxBytes) throw new Error(`${path.basename(file)} is empty or larger than ${DOWNLOAD_LIMITS.maxBytes} bytes`);
-        const content = await handle.readFile();
-        if (content.length !== size) throw new Error(`${path.basename(file)} changed while it was read`);
-        modified = mtime.toISOString();
-        return content;
-      } finally {
-        await handle.close();
-      }
-    },
-    now: () => modified,
-  };
-}
 
 function fromNetwork() {
   return {
@@ -129,7 +104,7 @@ function describe({ state, text, counts, kinds, steps, numbers }) {
 async function main() {
   const { values: options } = parseArgs({ options: { state: { type: 'string' }, from: { type: 'string' } } });
   const states = (options.state ? [options.state] : STATE_CODES).map(stateProfile);
-  const { download, now } = options.from ? fromFolder(options.from) : fromNetwork();
+  const { download, now } = options.from ? fromFolder(options.from, DOWNLOAD_LIMITS.maxBytes) : fromNetwork();
   const get = await openCache({ directory: CACHE, download, now, refresh: false });
 
   const built = [];

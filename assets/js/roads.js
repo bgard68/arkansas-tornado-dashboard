@@ -49,9 +49,10 @@
 
   /**
    * A packed line as [[lat, lon], ...], or null when the text is damaged. Each pair of numbers
-   * is the change from the point before, in ten-thousandths of a degree, latitude first.
+   * is the change from the point before, latitude first, in parts of a degree: ten-thousandths
+   * unless `unitsPerDegree` says otherwise.
    */
-  function decodeRoadLine(text) {
+  function decodeRoadLine(text, unitsPerDegree = UNITS_PER_DEGREE) {
     const numbers = typeof text === 'string' ? unpackNumbers(text) : null;
     if (numbers === null || numbers.length < 4 || numbers.length % 2 === 1) return null;
     const points = [];
@@ -59,7 +60,7 @@
     for (let i = 0; i < numbers.length; i += 2) {
       lat += numbers[i];
       lon += numbers[i + 1];
-      points.push([lat / UNITS_PER_DEGREE, lon / UNITS_PER_DEGREE]);
+      points.push([lat / unitsPerDegree, lon / unitsPerDegree]);
     }
     return points;
   }

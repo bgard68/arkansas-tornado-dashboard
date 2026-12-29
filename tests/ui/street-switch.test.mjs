@@ -271,7 +271,7 @@ test('ticked, the map makes room for the streets; unticked, everything is as it 
   assert.equal(bar.textContent, `RoadsStreet map${SOURCE} ${INSTEAD}`);
   assert.equal(said(), `${SOURCE} ${INSTEAD}`);
   // Moving about, also closer than the map otherwise goes, brings nothing of ours back.
-  page.moveTo(16, ARKANSAS);
+  page.moveTo(17, ARKANSAS);
   const closer = look();
   assert.deepEqual(closer, { ...before, fills: [0], names: closer.names, roads: 0, signs: [] });
   assert.ok(before.names.every((name) => closer.names.includes(name)), 'the names stay when the map is closer, too');
@@ -285,17 +285,17 @@ test('ticked, the map makes room for the streets; unticked, everything is as it 
 
   visited.tickStreet(false);
   assert.deepEqual([pictures(), credit(), page.tiles.length], [[], [], 1]);
-  assert.deepEqual([page.maxZoom, page.map.getZoom()], [14, 14], 'the limit is back, and so is the map, which was closer');
+  assert.deepEqual([page.maxZoom, page.map.getZoom()], [16, 16], 'the limit is back, and so is the map, which was closer');
   assert.deepEqual(page.zooms, [{ animate: false }], 'at once: an animated move can be ignored by the map');
   // A zoom that was still under way when the street map went may end too close: it is put right as it ends.
   page.moveTo(16.4, ARKANSAS);
-  assert.deepEqual([page.map.getZoom(), page.zooms], [14, [{ animate: false }, { animate: false }]]);
-  page.moveTo(14, ARKANSAS);
+  assert.deepEqual([page.map.getZoom(), page.zooms], [16, [{ animate: false }, { animate: false }]]);
+  page.moveTo(16, ARKANSAS);
   assert.equal(page.zooms.length, 2, 'at the limit itself nothing is moved');
   page.moveTo(9.2, ARKANSAS);
   assert.deepEqual(look(), before);
   assert.equal(bar.textContent, barBefore);
-  assert.equal(page.scripts.length, scripts, 'the roads were kept: no file is asked for again');
+  assert.equal(page.scripts.length, scripts + 3, 'the roads were kept: only the three counties were asked for, at the limit');
   assert.deepEqual(boxes().map(({ checked }) => checked), [true, false]);
 });
 
@@ -319,10 +319,10 @@ test('when a picture does not come the street map goes, the box unticks itself, 
   const before = look();
   const barBefore = bar.textContent;
   visited.tickStreet();
-  page.moveTo(15, ARKANSAS);
+  page.moveTo(17, ARKANSAS);
   page.tiles[0].fire('tileerror');
   assert.deepEqual([pictures(), credit(), boxes().map(({ checked }) => checked)], [[], [], [true, false]]);
-  assert.deepEqual([page.maxZoom, page.map.getZoom()], [14, 14]);
+  assert.deepEqual([page.maxZoom, page.map.getZoom()], [16, 16]);
   assert.equal(said(), FAILED);
   getElementById('roads-announcement').textContent = '';
   page.tiles[0].fire('tileerror'); // every picture that fails says so
@@ -357,11 +357,11 @@ test('when the bar with the boxes fails while the street map shows, the street m
   assert.deepEqual([pictures().length, look().fills, page.maxZoom], [1, [0], Core.STREET_MAP.maxZoom]);
   // The bar fails for a reason of its own: here the words beside the switch, as the map tells them of a zoom.
   const notes = t.mock.method(Core, 'streetMapNotes', () => { throw new Error('a failure in the bar'); });
-  page.moveTo(15, ARKANSAS);
+  page.moveTo(17, ARKANSAS);
   notes.mock.restore();
   assert.equal(bar.textContent, GONE);
   assert.deepEqual([pictures(), credit()], [[], []], 'no box is left to switch it off, so it is off');
-  assert.deepEqual([page.maxZoom, page.map.getZoom()], [14, 14], 'the limit is back, and so is the map');
+  assert.deepEqual([page.maxZoom, page.map.getZoom()], [16, 16], 'the limit is back, and so is the map');
   page.moveTo(9.2, ARKANSAS);
   assert.deepEqual(look(), before, 'fills and names are back');
   // Nothing that comes later brings it back, or fails.
@@ -384,7 +384,7 @@ test('when the bar fails at the very moment the box is ticked, the street map do
   notes.mock.restore();
   assert.equal(bar.textContent, GONE);
   assert.equal(errors.mock.callCount(), 1, 'one failure, shown once');
-  assert.deepEqual([pictures(), credit(), page.maxZoom], [[], [], 14]);
+  assert.deepEqual([pictures(), credit(), page.maxZoom], [[], [], 16]);
   assert.deepEqual(look(), before);
   assert.doesNotMatch(getElementById('map').textContent, /could not be shown/);
 });

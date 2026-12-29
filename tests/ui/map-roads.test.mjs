@@ -24,10 +24,10 @@ function visit(search = '', { zoom = 6.2, view = ARKANSAS } = {}) {
   return { page, ...createRoadsPage(page, scope) };
 }
 /** The same with the box ticked and the file there. */
-function visitWithRoads(options) {
-  const visited = visit('', options);
+function visitWithRoads(options, code = 'AR') {
+  const visited = visit(`?state=${code}`, options);
   visited.tick();
-  visited.finish(visited.page.scripts[0], roadsFile('AR'));
+  visited.finish(visited.page.scripts[0], roadsFile(code));
   return visited;
 }
 const kindsShown = ({ roads }) => roads().map(roadKind).sort();
@@ -81,15 +81,18 @@ test('a sound file is drawn as one layer for each kind of road, in the color of 
   assert.equal(globalThis.TORNADO_ROADS, null, 'the file is not left for another state to take');
 });
 
-test('each kind of road shows from its zoom on, up to the zoom of a town search, and the words beside the box follow', () => {
-  const visited = visitWithRoads();
+// Closer than zoom 13 the roads of the state go. In Arkansas they stay until the files of the
+// counties in view are there, which do not come here: map-county-roads.test.mjs has those.
+const LOADING_LOCAL = `Loading local roads. ${CAUTION}`;
+for (const [code, name, CLOSE, closeKinds, countyFiles] of [['LA', 'Louisiana', HIDDEN, [], 0], ['AR', 'Arkansas', LOADING_LOCAL, [1, 2, 3, 4], 3]]) test(`${name}: each kind of road shows from its zoom on, up to the zoom of a town search, and the words beside the box follow`, () => {
+  const visited = visitWithRoads({}, code);
   const { page, note, key, said } = visited;
   const far = [[], 'Zoom in to see roads.', []];
   const interstates = [[1], ONLY_INTERSTATES, ['Interstates']];
   const highways = [[1, 2], ONLY_HIGHWAYS, ['Interstates', 'U.S. highways']];
   const all = [[1, 2, 3, 4], '', WHOLE_KEY];
   const allWithCaution = [[1, 2, 3, 4], CAUTION, WHOLE_KEY];
-  const tooClose = [[], HIDDEN, []];
+  const tooClose = [closeKinds, CLOSE, closeKinds.length > 0 ? WHOLE_KEY : []];
   const expected = [
     [3.9, far], [39 * 0.1, far], [4, interstates], [6.4, interstates], [64 * 0.1, interstates], [6.5, highways], [65 * 0.1, highways], [8.4, highways], [8.5, all], [10.9, all],
     [11, allWithCaution], [110 * 0.1, allWithCaution], [13, allWithCaution], [130 * 0.1, allWithCaution],
@@ -101,8 +104,8 @@ test('each kind of road shows from its zoom on, up to the zoom of a town search,
     assert.equal(note(), text, `zoom ${zoom}`);
     assert.deepEqual(key(), entries, `zoom ${zoom}`);
   }
-  assert.equal(page.scripts.length, 1, 'the file is loaded once, however often the map moves');
-  assert.deepEqual(said, ['Loading roads for Arkansas.', ONLY_INTERSTATES, 'Zoom in to see roads.', ONLY_INTERSTATES, ONLY_HIGHWAYS, CAUTION, HIDDEN, 'Zoom in to see roads.'],
+  assert.equal(page.scripts.length, 1 + countyFiles, 'each file is loaded once, however often the map moves');
+  assert.deepEqual(said, [`Loading roads for ${name}.`, ONLY_INTERSTATES, 'Zoom in to see roads.', ONLY_INTERSTATES, ONLY_HIGHWAYS, CAUTION, CLOSE, 'Zoom in to see roads.'],
     'each note is read out when it comes, and not again while it stays');
 });
 
@@ -119,15 +122,22 @@ test('a chosen town is framed no closer than the roads go: they are still there,
 });
 
 test('nothing is loaded while the zoom shows no road', () => {
-  for (const zoom of [3, 3.9, 13.1]) {
-    const { page, tick, note } = visit('', { zoom });
+  for (const [code, zoom] of [['AR', 3], ['AR', 3.9], ['LA', 3.9], ['LA', 13.1]]) {
+    const { page, tick, note } = visit(`?state=${code}`, { zoom });
     tick();
     assert.deepEqual(page.scripts, [], `zoom ${zoom}`);
     assert.match(note(), zoom < 4 ? /^Zoom in/ : /^Roads are hidden this close/);
     page.moveTo(8.5);
     assert.equal(page.scripts.length, 1);
-    assert.equal(note(), 'Loading roads for Arkansas.');
+    assert.equal(note(), `Loading roads for ${Core.shownState().name}.`);
   }
+  // In Arkansas this close, the files of the counties in view are asked for with the state's.
+  const { page, tick, note, paths } = visit('', { zoom: 13.1 });
+  tick();
+  assert.deepEqual(paths(), ['assets/data/roads-ar.js', ...['05019', '05071', '05119'].map((id) => `assets/local-roads/${id}.js`)]);
+  assert.equal(note(), LOADING_LOCAL);
+  page.moveTo(8.5);
+  assert.deepEqual([page.scripts.length, note()], [4, 'Loading roads for Arkansas.']);
 });
 
 test('roads lie above every area and below the paths, with the interstates on top of the other roads, and the state border is on top of all', () => {

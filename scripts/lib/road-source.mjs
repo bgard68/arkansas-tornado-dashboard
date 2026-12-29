@@ -11,8 +11,8 @@ import { openZip } from './zip.mjs';
 /** The Census route types: county, interstate, common name, other, state, U.S., or none given. */
 const ROUTE_TYPES = new Set(['C', 'I', 'M', 'O', 'S', 'U', '']);
 /** The Census feature classes in this file: S1100 is a primary road, S1200 a secondary one. */
-const PRIMARY = 'S1100';
-const SECONDARY = 'S1200';
+export const PRIMARY = 'S1100';
+export const SECONDARY = 'S1200';
 
 /**
  * The page's class for a road. An "interstate" that is only a secondary road is a business
@@ -52,6 +52,18 @@ function countUnnumbered(count, name, lines) {
   }
 }
 
+/** The rows and lines of one road archive, in step. `baseName` is the name its files share. */
+export function openRoadArchive(archive, baseName) {
+  const zip = openZip(archive, { label: `${baseName}.zip`, maxEntries: ROADS.maxZipEntries, maxBytes: ROADS.maxUnzippedBytes });
+  const projection = zip.read(`${baseName}.prj`).toString('latin1');
+  // Degrees on the North American datum of 1983, which is within about a metre of GPS positions.
+  if (!projection.startsWith('GEOGCS["GCS_North_American_1983"')) throw new Error(`${baseName}.prj is not in degrees of latitude and longitude`);
+  const rows = readDbfRows(zip.read(`${baseName}.dbf`), `${baseName}.dbf`, ['RTTYP', 'MTFCC', 'FULLNAME']);
+  const records = readShpLines(zip.read(`${baseName}.shp`), `${baseName}.shp`);
+  if (rows.length !== records.length) throw new Error(`${baseName}.dbf has ${rows.length} rows for the ${records.length} lines of ${baseName}.shp`);
+  return { rows, records };
+}
+
 /**
  * The roads in one archive, each with its class and its points as [lat, lon] in whole
  * ten-thousandths of a degree, and how many source records there are of each kind.
@@ -66,13 +78,7 @@ function countUnnumbered(count, name, lines) {
  *   unnumbered: Map<number, {records: number, metres: number, names: Map<string, {records: number, metres: number}>}>}}
  */
 export function readRoadSource(archive, baseName) {
-  const zip = openZip(archive, { label: `${baseName}.zip`, maxEntries: ROADS.maxZipEntries, maxBytes: ROADS.maxUnzippedBytes });
-  const projection = zip.read(`${baseName}.prj`).toString('latin1');
-  // Degrees on the North American datum of 1983, which is within about a metre of GPS positions.
-  if (!projection.startsWith('GEOGCS["GCS_North_American_1983"')) throw new Error(`${baseName}.prj is not in degrees of latitude and longitude`);
-  const rows = readDbfRows(zip.read(`${baseName}.dbf`), `${baseName}.dbf`, ['RTTYP', 'MTFCC', 'FULLNAME']);
-  const records = readShpLines(zip.read(`${baseName}.shp`), `${baseName}.shp`);
-  if (rows.length !== records.length) throw new Error(`${baseName}.dbf has ${rows.length} rows for the ${records.length} lines of ${baseName}.shp`);
+  const { rows, records } = openRoadArchive(archive, baseName);
 
   const kinds = new Map();
   const numbered = [];

@@ -48,42 +48,54 @@
   /**
    * The key beside the switch: one entry for each look among `kinds`, the kinds on the map now.
    * Interstates have a color of their own, the rest differ by width. Each is { text, height,
-   * interstate }, the height of its sample in pixels.
+   * interstate }, the height of its sample in pixels. `zoom` is the map's: closer than
+   * ROADS_MAX_ZOOM the lines are those of local-roads.js.
    */
-  function roadsKey(kinds, tier) {
+  function roadsKey(kinds, tier, zoom = 0) {
     const looks = [
       { major: true, interstate: true, drawn: kinds.filter(isInterstate) },
       { major: true, interstate: false, drawn: kinds.filter((kind) => kind.major && !isInterstate(kind)) },
-      { major: false, interstate: false, drawn: kinds.filter((kind) => !kind.major) },
+      { major: false, interstate: false, drawn: kinds.filter((kind) => !kind.major && kind !== Core.LOCAL_ROAD) },
+      { major: false, interstate: false, drawn: kinds.filter((kind) => kind === Core.LOCAL_ROAD) },
     ];
+    const isLocal = (kind) => kind === Core.LOCAL_ROAD || roadsRange(zoom) === 'close';
     return looks.filter(({ drawn }) => drawn.length > 0).map(({ major, interstate, drawn }) => ({
-      text: roadNames(drawn), height: Math.max(THINNEST_SAMPLE, roadWidth(major, tier)), interstate,
+      text: roadNames(drawn), height: Math.max(THINNEST_SAMPLE, isLocal(drawn[0]) ? Core.localRoadWidth(drawn[0], zoom) : roadWidth(major, tier)), interstate,
     }));
   }
 
-  function hintFor(zoom, loading) {
+  const CAUTION = 'Paths are approximate: do not read them to the street.';
+
+  function hintFor(zoom, loading, local) {
     const range = roadsRange(zoom);
     if (range === 'far') return 'Zoom in to see roads.';
-    if (range === 'close') return 'Roads are hidden this close: paths are not exact to the street.';
+    if (range === 'close' && !local.inView) return 'Roads are hidden this close: paths are not exact to the street.';
+    if (range === 'close') return `${local.loading.length > 0 ? 'Loading local roads. ' : ''}${local.isBesideOthers ? 'Only Arkansas has roads this close. ' : ''}${CAUTION}`;
     if (loading.length > 0) return `Loading roads for ${statesNamed(loading, MOST_NAMED.loading)}.`;
     const kinds = roadClassesAt(zoom);
     return [
       kinds.length < Core.ROAD_CLASSES.length ? `${roadNames(kinds)} only at this zoom. Zoom in for more roads.` : '',
-      steady(zoom) >= Core.ROADS_CAUTION_ZOOM ? 'Paths are approximate: do not read them to the street.' : '',
+      steady(zoom) >= Core.ROADS_CAUTION_ZOOM ? CAUTION : '',
     ].filter(Boolean).join(' ');
   }
 
+  const NO_LOCAL = { inView: false, loading: [], failed: [], isBesideOthers: false };
   /**
    * What to say beside the switch: `failure` for files that could not be used, `hint` for what
    * the zoom does to the roads. Each is '' when there is nothing to say, and both when the switch
-   * is off. `zoom` is the map's; `loading` and `failed` are names of states.
+   * is off. `zoom` is the map's; `loading` and `failed` are names of states. `local` is about
+   * the counties whose own roads the zoom and view ask for: whether there are any, and the names
+   * of those still loading and of those that failed. `isBesideOthers` is set when a state without
+   * such roads is in view too: its side of the border is empty this close.
    */
-  function roadsNotes({ on, zoom, loading, failed }) {
+  function roadsNotes({ on, zoom, loading, failed, local = NO_LOCAL }) {
     if (!on) return { failure: '', hint: '' };
+    let lost = '';
+    if (local.failed.length > 0) lost = `Local roads for ${local.failed.length > 1 ? `${local.failed.length} counties` : local.failed[0]}`;
+    if (failed.length > 0) lost = `Roads for ${statesNamed(failed, MOST_NAMED.failed)}`;
     return {
-      failure: failed.length > 0
-        ? `Roads for ${statesNamed(failed, MOST_NAMED.failed)} could not be loaded. Switch Roads off and on to try again.` : '',
-      hint: hintFor(zoom, loading),
+      failure: lost === '' ? '' : `${lost} could not be loaded. Switch Roads off and on to try again.`,
+      hint: hintFor(zoom, loading, local),
     };
   }
 

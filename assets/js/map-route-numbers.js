@@ -22,6 +22,7 @@
     pane.classList.add('map-labels', 'leaflet-zoom-hide');
     const ruler = document.createElement('canvas').getContext('2d');
     ruler.font = FONT;
+    let shown = [];
     const widths = new Map(); // by number: the roads of a state share a few hundred
 
     function widthOf(number) {
@@ -45,16 +46,19 @@
        * view are measured.
        */
       show(lists) {
-        const bounds = map.getBounds();
-        const inView = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()];
+        const inView = UI.viewBounds(map);
         const candidates = Core.inTurn(lists).filter(({ position }) => Core.pointInBounds(position, inView))
           .map(({ classId, number, text, position }) => ({
             classId, number, text, ...Core.routeSignSize(classId, widthOf(number)), point: map.latLngToLayerPoint(position),
           }));
-        pane.replaceChildren(...Core.chooseRouteNumbers({ candidates, ...getLayout() }).map(signNode));
+        shown = Core.chooseRouteNumbers({ candidates, ...getLayout() });
+        pane.replaceChildren(...shown.map(signNode));
       },
+      /** The boxes that the signs on the map take, for what has to fit in around them. */
+      taken: () => shown.map((sign) => Core.roomAround(sign, sign.point)),
       /** Takes every sign off the map. It asks nothing of the rest of the code, so it works after a failure too. */
       clear() {
+        shown = [];
         pane.replaceChildren();
       },
     };

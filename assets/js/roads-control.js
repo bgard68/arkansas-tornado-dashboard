@@ -35,9 +35,9 @@
         box.checked = true;
         onToggle(true);
       },
-      /** `status` comes from map-roads.js. A file's own text never gets here, only names of states. */
+      /** `status` comes from map-all-roads.js. A file's own text never gets here, only names of states and counties. */
       show(status) {
-        const entries = Core.roadsKey(status.kinds, Core.zoomTier(status.zoom));
+        const entries = Core.roadsKey(status.kinds, Core.zoomTier(status.zoom), status.zoom);
         key.replaceChildren(...entries.map(keyEntry));
         key.hidden = entries.length === 0;
         const notes = Core.roadsNotes(status);

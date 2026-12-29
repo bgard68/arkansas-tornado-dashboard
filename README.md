@@ -44,14 +44,16 @@ Two boxes under the map add roads. Roads is ticked at first and Street map is no
 
 ### The Roads box
 
-**Roads** draws interstates, U.S. highways, state highways and other main roads as thin lines under the tornado paths. They are gray, except that the light theme has orange interstates. Untick the box to hide them. These roads come from files that are part of this site.
+**Roads** draws interstates, U.S. highways, state highways and other main roads as thin lines under the tornado paths, and in Arkansas local roads too. They are gray, except that the light theme has orange interstates. Untick the box to hide them. These roads come from files that are part of this site.
 
-- Interstates show from zoom 4, U.S. highways from zoom 6.5 and the other roads from zoom 8.5. From zoom 11 a note says that tornado paths are approximate and must not be read to the street. Closer than zoom 13 all roads are hidden. A note beside the box says when to zoom in or out.
+- Interstates show from zoom 4, U.S. highways from zoom 6.5 and the other roads from zoom 8.5. From zoom 11 a note says that tornado paths are approximate and must not be read to the street. In the six other states, closer than zoom 13 all roads are hidden, and with one of them chosen the map stops at zoom 14. A note beside the box says when to zoom in or out.
 - Route numbers show on signs: a blue shield with a red top for an interstate, a white shield for a U.S. highway and a white oval for a state highway. State highway numbers show from zoom 10. A sign never covers a place name or the selected path, so not every stretch has one.
 - Only a plain numbered route gets a sign. Business, bypass and lettered routes such as US 71B or I-35E get none, and neither does a stretch that two routes share. [The data notes](docs/DATA.md#roads) say how the numbers were checked and what is left out.
 - A state's roads file, 165 to 479 KB, is loaded only while the box is ticked and that state is in view. The page for all states loads all seven.
-- Small local roads are not included. For the seven states their Census source files were about 765 MB zipped when measured once, on December 25, 2026. Main county roads that the Census Bureau lists as secondary roads are included as "other main road".
-- Roads have no names on the map, and cannot be chosen.
+- **Local roads, Arkansas only.** Neighborhood streets, county roads, ramps and service roads show from zoom 11.5, and street names from zoom 14. The map goes down to zoom 16 there. Not every street has a name on the map: a name is left out where it would not fit or would cover something else.
+- Each of the 75 Arkansas counties has a local roads file of its own, 61 to 691 KB. Only the counties in view are loaded, so the page opens as fast as without them.
+- Private roads, alleys, trails and parking lots are left out. The six other states have no local roads here. For all seven states together the Census source files were about 765 MB zipped when measured once, on December 25, 2026.
+- Roads cannot be chosen.
 
 ### The Street map box
 
@@ -130,6 +132,7 @@ You need Node.js 22.13 or later and [gitleaks](https://github.com/gitleaks/gitle
 |---|---|
 | `npm run check` | Everything CI runs: secret scan, commit check, hygiene check, lint and tests |
 | `npm run build:data -- --refresh` | Downloads the sources again and rebuilds the Arkansas data file. Add `--state TX` for another state |
+| `npm run roads:local` | Rebuilds the 75 files with the local roads of Arkansas from the Census road archives, one download for each county. Add `-- --from <folder>` to use archives that you already have |
 | `npm run roads` | Rebuilds the seven roads files from the Census road archives. Needed only for a new year of Census files. Add `--state TX` for one state |
 | `npm start` | Serves the page at `http://127.0.0.1:8080/`, for this computer only. Use `npm start -- --port 9000` for another port |
 

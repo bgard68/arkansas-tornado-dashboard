@@ -1,6 +1,6 @@
 // Files on disk: the download cache, and replacing a file only once its new content is complete.
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Text of a file, or null when it does not exist yet. */
@@ -55,5 +55,32 @@ export async function openCache({ directory, download, now, refresh }) {
     manifest[name] = { url, retrieved, bytes: content.length, sha256: sha256(content) };
     await writeAtomically(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
     return { value, retrieved };
+  };
+}
+
+/**
+ * Stands in for the download: the file of the same name in `folder`, and when it was put there.
+ * A file that is empty or larger than `maxBytes` is refused.
+ */
+export function fromFolder(folder, maxBytes) {
+  let modified = null;
+  return {
+    async download(url) {
+      const file = path.join(folder, path.basename(new URL(url).pathname));
+      // Opened once, so the file that is measured is the file that is read, whatever is done
+      // to the name in between.
+      const handle = await open(file);
+      try {
+        const { size, mtime } = await handle.stat();
+        if (size === 0 || size > maxBytes) throw new Error(`${path.basename(file)} is empty or larger than ${maxBytes} bytes`);
+        const content = await handle.readFile();
+        if (content.length !== size) throw new Error(`${path.basename(file)} changed while it was read`);
+        modified = mtime.toISOString();
+        return content;
+      } finally {
+        await handle.close();
+      }
+    },
+    now: () => modified,
   };
 }

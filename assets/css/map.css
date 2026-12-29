@@ -95,6 +95,13 @@
   letter-spacing: 0.04em;
 }
 
+/* A street's name lies along it: map-street-names.js turns it. */
+.map-label.street span {
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 13px;
+}
+
 /* A city is a dot with its name on the right, a capital a star with a larger name. The sizes
    and gaps are those of LOOKS in map-labels.js, which keeps the room for them. */
 .map-label.city span {

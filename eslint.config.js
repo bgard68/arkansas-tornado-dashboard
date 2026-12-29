@@ -11,6 +11,7 @@ export const PURE_PAGE_MODULES = [
   "assets/js/filtering.js",
   "assets/js/geo.js",
   "assets/js/last-night-text.js",
+  "assets/js/local-roads.js",
   "assets/js/neighbors.js",
   "assets/js/outline.js",
   "assets/js/path-width.js",
@@ -24,6 +25,7 @@ export const PURE_PAGE_MODULES = [
   "assets/js/state-share.js",
   "assets/js/states.js",
   "assets/js/street-map.js",
+  "assets/js/street-names.js",
   "assets/js/validate.js",
 ];
 
@@ -62,7 +64,7 @@ const NO_CORE_WRITES = [
 export default [
   {
     // Only code nobody edits by hand: third-party, installed, cached, generated.
-    ignores: ["vendor/", "node_modules/", ".cache/", "_site/", "data/tornado-data.js", "assets/data/"],
+    ignores: ["vendor/", "node_modules/", ".cache/", "_site/", "data/tornado-data.js", "assets/data/", "assets/local-roads/"],
   },
   js.configs.recommended,
   {

@@ -8,21 +8,22 @@
   const Core = globalThis.TornadoCore;
   const UI = (globalThis.TornadoUI ??= {});
 
-  /** Whether a [south, west, north, east] box and the map's view share any ground. */
-  const meets = ([south, west, north, east], view) => (
-    south <= view.getNorth() && north >= view.getSouth() && west <= view.getEast() && east >= view.getWest());
-
   /**
    * `getFocus()` gives the one state the map is about, or null when it is about all of them.
    * `afterAdd` runs when lines were added, so the map can put its areas below them again.
-   * `onStatus({ on, zoom, kinds, loading, failed })` gets what the words beside the switch need:
-   * `kinds` are the kinds of road on the map now, `loading` and `failed` are names of states.
+   * `onStatus({ on, zoom, kinds, loading, failed, tooClose })` gets what the words beside the switch need:
+   * `kinds` are the kinds of road on the map now, `loading` and `failed` are names of states, and
+   * `tooClose` are the states in view whose roads do not go this close.
    * `guard(work)` is the page's: it runs `work`, and a failure in it shows by the switch.
    * `numbers` writes the route numbers: `show(lists)` those of the roads on the map, `clear()` none.
+   * `kindsDrawnCloser(state)` gives the ids of the kinds of road that are on the map from the
+   * files of the state's counties: their numbers stay when the lines here give way to those. While
+   * `standsIn(state)` holds, those files are not all there: the lines here stay in their place.
    */
-  function createRoadLayers({ map, renderer, index, getPalette, getFocus, afterAdd, onStatus, guard, numbers }) {
+  function createRoadLayers({ map, renderer, index, getPalette, getFocus, afterAdd, onStatus, guard, numbers, kindsDrawnCloser, standsIn }) {
     let on = false;
     let tier = Core.zoomTier(map.getZoom());
+    let isClose = false; // closer than these roads go: they are then as thick as those they stand in for
     const drawn = new Map(); // a state's lines, one layer for each kind of road, made once per visit
     const routeLabels = new Map(); // a state's route numbers, in the order of its file
     const loading = new Set();
@@ -31,9 +32,12 @@
     // A state is in view when one of its counties may be: its own box would reach far into its neighbors.
     const countyBoxes = new Map(Core.STATES.map((state) => [state, index.counties
       .filter(({ id }) => Core.stateOfPlace(id) === state).map(({ polygons }) => Core.boundingBox(polygons))]));
-    const isInView = (state, view) => countyBoxes.get(state).some((box) => meets(box, view));
+    const isInView = (state, view) => countyBoxes.get(state).some((box) => Core.boundsMeet(box, view));
 
-    const look = (kind) => ({ color: Core.isInterstate(kind) ? getPalette().interstate : getPalette().road, weight: Core.roadWidth(kind.major, tier) });
+    const look = (kind) => ({
+      color: Core.isInterstate(kind) ? getPalette().interstate : getPalette().road,
+      weight: isClose ? Core.localRoadWidth(kind, map.getZoom()) : Core.roadWidth(kind.major, tier),
+    });
     const everyLayer = () => [...drawn.values()].flat();
 
     /** One layer for all lines of a kind: thousands of single lines would slow every redraw. */
@@ -47,9 +51,13 @@
 
     /** A road's number is shown only while the lines of its kind and state are on the map. */
     function showNumbers() {
+      if (!on) {
+        numbers.clear();
+        return;
+      }
       numbers.show([...drawn].map(([state, layers]) => {
         const kinds = layers.filter(({ layer }) => map.hasLayer(layer)).map(({ kind }) => kind.id);
-        return Core.routeNumbersAt(routeLabels.get(state), kinds, map.getZoom());
+        return Core.routeNumbersAt(routeLabels.get(state), [...kinds, ...kindsDrawnCloser(state)], map.getZoom());
       }));
     }
 
@@ -64,7 +72,9 @@
         work();
         finished = true;
       });
-      if (finished) return;
+      if (!finished) clear();
+    }
+    function clear() {
       everyLayer().forEach(({ layer }) => layer.remove());
       numbers.clear();
     }
@@ -94,21 +104,24 @@
     /** Loads, adds and takes away whole layers, so that the map shows what the zoom and view ask for. */
     function refresh() {
       const zoom = map.getZoom();
-      const kinds = on ? Core.roadClassesAt(zoom) : [];
       const asked = getFocus() === null ? Core.STATES : [getFocus()];
-      const view = map.getBounds();
-      const wanted = kinds.length === 0 ? [] : asked.filter((state) => isInView(state, view));
+      const view = UI.viewBounds(map);
+      const inView = on ? asked.filter((state) => isInView(state, view)) : [];
+      const kindsOf = new Map(inView.map((state) => [state, standsIn(state) ? Core.ROAD_CLASSES : Core.roadClassesAt(zoom)]));
+      const wanted = inView.filter((state) => kindsOf.get(state).length > 0);
       for (const state of wanted) {
         if (!drawn.has(state) && !loading.has(state) && !failed.has(state)) load(state);
       }
-      if (Core.zoomTier(zoom) !== tier) {
+      const close = Core.roadsRange(zoom) === 'close';
+      if (Core.zoomTier(zoom) !== tier || close !== isClose) {
         tier = Core.zoomTier(zoom);
+        isClose = close;
         restyle();
       }
       let added = false;
       for (const [state, layers] of drawn) {
         for (const { kind, layer } of layers) {
-          const show = wanted.includes(state) && kinds.includes(kind);
+          const show = kindsOf.get(state)?.includes(kind) ?? false;
           if (show === map.hasLayer(layer)) continue;
           if (show) layer.addTo(map);
           else layer.remove();
@@ -125,6 +138,7 @@
         kinds: Core.ROAD_CLASSES.filter((kind) => onMap.some((entry) => entry.kind === kind)),
         loading: namesOf(wanted.filter((state) => loading.has(state))),
         failed: namesOf(asked.filter((state) => failed.has(state))),
+        tooClose: close ? inView.filter((state) => !wanted.includes(state)) : [],
       });
     }
     const refreshSafely = () => safely(refresh);
@@ -143,6 +157,9 @@
       show: (next) => safely(() => show(next)),
       refresh: refreshSafely,
       restyle: () => safely(restyle),
+      /** For the parts that share the switch: what they add is put below these lines, and a failure in them ends these too. */
+      sendToBack,
+      clear,
       /** For when the names on the map were written again: the numbers go where they left room. */
       renumber() {
         if (on) safely(showNumbers);

@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openPage } from './helpers/fake-map.mjs';
 import { sampleFiles } from './helpers/all-states-sample.mjs';
-import { Core, ONLY_INTERSTATES, createRoadsPage, failureText, isRoad, roadsFile } from './helpers/roads-sample.mjs';
+import { Core, ONLY_INTERSTATES, createRoadsPage, failureText, isRoad, roadsFile, roadsFileWithNumbers } from './helpers/roads-sample.mjs';
+
+await import('../../assets/js/map-street.js');
 
 // The states are set side by side, ten degrees apart, so that a view can hold one and not the next.
 const files = sampleFiles();
@@ -210,4 +212,64 @@ test('a state whose file is missing is named, the others are drawn, and the name
   assert.equal(page.scripts.length, 4);
   arriveIn(visited, 'TX');
   assert.deepEqual([shown(), note()], [['TX'], '']);
+});
+
+test('local roads come for the counties of Arkansas in view, and not while another state is in focus', () => {
+  const { page, focus, tick } = visit('?state=ALL', { zoom: 14, view: viewOf('AR') });
+  tick();
+  const local = () => page.scripts.map((script) => script.attributes.get('src')).filter((src) => src.includes('local-roads/'));
+  const ofArkansas = files[0].counties.map(({ fips }) => `assets/local-roads/${fips}.js`);
+  assert.deepEqual(local(), ofArkansas);
+  page.moveTo(14, viewOf('TX'));
+  assert.deepEqual(local(), ofArkansas, 'there are none for Texas');
+  page.moveTo(17, viewOf('AR'));
+  assert.equal(page.map.getZoom(), 16);
+  focus(stateOf('TX'));
+  assert.equal(page.maxZoom, 14, 'no closer than before where there are no local roads');
+  focus(Core.ALL_STATES);
+  assert.equal(page.maxZoom, 16);
+});
+
+test('beside Arkansas, the empty side of the border is explained, and signs of the other state do not stay', () => {
+  const { page, arrive, tick, note } = visit('?state=ALL', { zoom: 13, view: viewOf('AR', 'TX') });
+  tick();
+  globalThis.TORNADO_ROADS = roadsFileWithNumbers('TX', [[2, 59, 34.5, -92.5]]);
+  page.scripts.find((script) => script.attributes.get('src') === pathOf('TX')).listeners.get('load')();
+  arrive('AR');
+  const signs = () => page.pane('routes').children.length;
+  assert.equal(signs(), 1);
+  assert.doesNotMatch(note(), /Only Arkansas/);
+  page.moveTo(13.1);
+  assert.equal(signs(), 0);
+  assert.match(note(), /Only Arkansas has roads this close\. Paths are approximate/);
+  page.moveTo(13.1, viewOf('AR'));
+  assert.doesNotMatch(note(), /Only Arkansas/);
+});
+
+test('another state in focus does not take the street map its zoom', () => {
+  const { page, focus, dashboardMap } = visit('?state=ALL', { zoom: 9, view: viewOf('AR') });
+  dashboardMap.showStreetMap(true);
+  assert.equal(page.maxZoom, Core.STREET_MAP.maxZoom);
+  focus(stateOf('TX'));
+  assert.equal(page.maxZoom, Core.STREET_MAP.maxZoom);
+  dashboardMap.showStreetMap(false);
+  assert.equal(page.maxZoom, 14);
+});
+
+test('a sign of Texas does not stay because a county of Arkansas has roads of its kind', () => {
+  const { page, arrive, tick } = visit('?state=ALL', { zoom: 13, view: viewOf('AR', 'TX') });
+  tick();
+  globalThis.TORNADO_ROADS = roadsFileWithNumbers('TX', [[2, 59, 34.5, -92.5]]);
+  const pathOfScript = (script) => script.attributes.get('src');
+  page.scripts.find((script) => pathOfScript(script) === pathOf('TX')).listeners.get('load')();
+  arrive('AR');
+  page.moveTo(13.1);
+  const counties = page.scripts.filter((script) => pathOfScript(script).includes('local-roads/'));
+  for (const script of counties) {
+    globalThis.TORNADO_LOCAL_ROADS = { schemaVersion: 1, county: pathOfScript(script).slice(-8, -3), names: [], lines: [[2, 0, '_c`|E~nh`Qw@w@']] };
+    script.listeners.get('load')();
+  }
+  assert.ok(counties.length > 0);
+  assert.equal(page.drawOrder.filter(isRoad).length, counties.length, 'the U.S. highway of each county');
+  assert.equal(page.pane('routes').children.length, 0);
 });

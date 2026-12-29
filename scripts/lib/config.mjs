@@ -33,6 +33,8 @@ export const URLS = {
   population: 'https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024_',
   /** One archive per state: this address, the state's two-digit FIPS number and "_prisecroads.zip". */
   roads: `https://www2.census.gov/geo/tiger/TIGER${TIGER_YEAR}/PRISECROADS/tl_${TIGER_YEAR}_`,
+  /** One archive per county: this address, the county's five-digit FIPS number and "_roads.zip". */
+  localRoads: `https://www2.census.gov/geo/tiger/TIGER${TIGER_YEAR}/ROADS/tl_${TIGER_YEAR}_`,
 };
 
 export const ALLOWED_HOSTS = new Set(Object.values(URLS).map((url) => new URL(url).host));
@@ -232,4 +234,25 @@ export const SANITY = {
    * Lost surveys have limits of their own, so this one is for paths that lose county-line points.
    */
   maxLost: { spc: 5, currentYear: 0, surveyed: 0, detailedPaths: 0, movedYear: 5, movedYearSurveyed: 5 },
+};
+
+/** Every road of a county, for close zooms: scripts/build-local-roads.mjs and scripts/lib/local-roads.mjs. */
+export const LOCAL_ROADS = {
+  vintage: `TIGER/Line ${TIGER_YEAR}`,
+  /**
+   * Shown up to zoom 16, where one pixel is about two metres in Arkansas. With the rounding of
+   * positions to about one metre, a road lies at most five metres from where the source has it.
+   */
+  toleranceMetres: 4,
+  /** Benton County's, the largest, is about 0.7 million bytes. */
+  maxFileBytes: 1_000_000,
+  /** A build stops when the counties together have fewer lines than this, about nine tenths of the 2025 files. */
+  fewestLines: 225_000,
+  /** And when one of them has fewer. The 2025 files have 1,036 in the smallest county. */
+  fewestInCounty: 500,
+  /**
+   * The most steps that thinning one county's roads may take, so that a line drawn to be slow is
+   * refused. The 2025 files take at most 1.2 million, for Washington County.
+   */
+  maxWorkSteps: 12_000_000,
 };

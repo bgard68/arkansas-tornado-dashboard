@@ -84,13 +84,13 @@ test('the numbers of a sound file are shown when its roads are drawn: each a sig
   assert.deepEqual(said, ['Loading roads for Arkansas.'], 'the words beside the box are as before');
 });
 
-test('a number is on the map only while the lines of its kind are: interstates from zoom 4, U.S. highways from 6.5, none past 13', () => {
+test('a number is on the map only while the lines of its kind are: interstates from zoom 4, U.S. highways from 6.5, and past 13 with the roads that stay', () => {
   const visited = visitWithNumbers([I40, HWY7, US67, I30, HWY112, US65], { zoom: 6.2 });
   const { page, numbers, roads } = visited;
   const interstates = ['I-40', 'I-30'];
   const withState = ['I-40', 'Hwy 7', 'US 67', 'I-30', 'Hwy 112', 'US 65'];
   for (const [zoom, expected] of [[6.2, interstates], [3.9, []], [4, interstates], [6.4, interstates], [6.5, ALL_FOUR], [8.5, ALL_FOUR], [9.9, ALL_FOUR],
-    [10, withState], [100 * 0.1, withState], [11, withState], [13, withState], [13.1, []], [14, []], [9, ALL_FOUR], [3, []], [40 * 0.1, interstates]]) {
+    [10, withState], [100 * 0.1, withState], [11, withState], [13, withState], [13.1, withState], [14, withState], [9, ALL_FOUR], [3, []], [40 * 0.1, interstates]]) {
     page.moveTo(zoom);
     assert.deepEqual(numbers(), expected, `zoom ${zoom}`);
     const kinds = roads().map(roadKind);
@@ -98,7 +98,7 @@ test('a number is on the map only while the lines of its kind are: interstates f
       [kinds.includes(1), kinds.includes(2)], `zoom ${zoom}: numbers only of the kinds whose lines are drawn`);
     if (expected.some((text) => text.startsWith('Hwy '))) assert.ok(kinds.includes(3), `zoom ${zoom}`);
   }
-  assert.equal(page.scripts.length, 1);
+  assert.equal(page.scripts.length, 4, 'the file of the state and those of three counties, each once');
 });
 
 test('the shape of a sign tells the kind of road: a shield for an interstate or a U.S. highway, an oval or a pill for a state highway', () => {
@@ -421,4 +421,16 @@ test('with a state in focus only its numbers are written, and all of them again 
   assert.deepEqual([numbers(), roads()], [[], []]);
   focus(Core.ALL_STATES);
   assert.deepEqual(numbers(), ['I-40', 'I-20', 'I-10', 'I-12']);
+});
+
+test('the room that signs take is that of the signs on the map now, and none after they were taken away', () => {
+  openPage({ zoom: 10, view: ARKANSAS, scale: SCALE });
+  const map = globalThis.L.map();
+  const layout = { view: { left: 0, right: 600, top: 0, bottom: 900 }, taken: [], path: [], clearance: 0 };
+  const numbers = UI.createRouteNumbers({ map, getLayout: () => layout });
+  assert.deepEqual(numbers.taken(), []);
+  numbers.show([[{ classId: 1, number: 40, text: 'I-40', position: [35, -93] }]]);
+  assert.deepEqual(numbers.taken(), [{ left: 284.5, right: 315.5, top: 286, bottom: 314 }]);
+  numbers.clear();
+  assert.deepEqual(numbers.taken(), []);
 });

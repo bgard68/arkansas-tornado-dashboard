@@ -70,6 +70,10 @@
   const pointInBounds = ([lat, lon], [south, west, north, east]) => (
     lat >= south && lat <= north && lon >= west && lon <= east);
 
+  /** Whether two [south, west, north, east] boxes share any ground. */
+  const boundsMeet = ([south, west, north, east], [south2, west2, north2, east2]) => (
+    south <= north2 && north >= south2 && west <= east2 && east >= west2);
+
   // Screen boxes are { left, right, top, bottom } in pixels.
   const boxesOverlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const boxInside = (inner, outer) => inner.left >= outer.left && inner.right <= outer.right
@@ -107,6 +111,6 @@
     && !pathMeetsBox(path, grown(box, clearance));
 
   Object.assign(Core, {
-    distanceToPathMiles, pointInPolygons, boundingBox, pointInBounds, boxesOverlap, boxInside, pathMeetsBox, roomAround, hasRoom,
+    distanceToPathMiles, pointInPolygons, boundingBox, pointInBounds, boundsMeet, boxesOverlap, boxInside, pathMeetsBox, roomAround, hasRoom,
   });
 })();

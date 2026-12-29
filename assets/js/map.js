@@ -1,6 +1,6 @@
 // The Leaflet map itself: its options, the view, and which layers are updated when.
-// What is drawn lives in map-areas.js, map-paths.js, map-labels.js, map-roads.js,
-// map-route-numbers.js and map-street.js.
+// What is drawn lives in map-areas.js, map-paths.js, map-labels.js, map-all-roads.js
+// and map-street.js.
 (() => {
   'use strict';
   const L = globalThis.L;
@@ -9,8 +9,11 @@
 
   // Not animated: Leaflet ignores a move that starts while another is still animating.
   const FIT = { padding: [12, 14], animate: false }; // above and below, room for the name of a state
-  // Closer than this the paths would look exact to the street. Only the street map goes closer.
+  // Closer than this there is nothing to see but the paths, which would look exact to the street.
+  // Where every road is on the map the reader can judge that, so it goes closer, as the street map
+  // does. With all states on the map that holds for all of it.
   const MAX_ZOOM = 14;
+  const closestZoom = (state) => (Core.hasLocalRoads(state) ? Core.LOCAL_ROADS_MAX_ZOOM : MAX_ZOOM);
 
   function createLeafletMap(container) {
     const motion = !UI.prefersReducedMotion();
@@ -19,7 +22,7 @@
       zoomControl: false,
       zoomSnap: 0.1, // fine steps, so the state fills the frame at any size
       minZoom: Core.showsAllStates() ? 4 : 5, // all seven states, or all of Texas, still fit a phone 320 pixels wide
-      maxZoom: MAX_ZOOM,
+      maxZoom: closestZoom(Core.shownState()),
       scrollWheelZoom: false,
       zoomAnimation: motion,
       fadeAnimation: motion,
@@ -92,12 +95,13 @@
       streetShows = on;
       areas.setSeeThrough(on);
       if (!on) backInRange();
-      map.setMaxZoom(on ? Core.STREET_MAP.maxZoom : MAX_ZOOM);
+      map.setMaxZoom(on ? Core.STREET_MAP.maxZoom : closestZoom(shown.state));
       drawRoads();
     }
-    /** Without the street map the map is never closer than MAX_ZOOM. At once: Leaflet's own way back is animated. */
+    /** Without the street map the map is never closer than its own roads go. At once: Leaflet's own way back is animated. */
     function backInRange() {
-      if (map.getZoom() > MAX_ZOOM) map.setZoom(MAX_ZOOM, { animate: false });
+      const closest = closestZoom(shown.state);
+      if (map.getZoom() > closest) map.setZoom(closest, { animate: false });
     }
     map.on('zoomend', () => {
       // The words beside the switch depend on the zoom.
@@ -149,6 +153,7 @@
       areas.focusOn(only, names, data.lastNight.warnings);
       labels.focusOn(only);
       stateLines.highlight(only);
+      if (!streetShows) map.setMaxZoom(closestZoom(state));
       wholeView = areas.focusBounds();
       frame(wholeView);
       roads?.refresh(); // also when the frame did not move: the roads of the state before must go
@@ -157,7 +162,8 @@
     return {
       update({ scope, tornadoes: list, place, radiusMiles, selected, showWarned }) {
         focusOn(scope);
-        if (list !== shown.tornadoes) {
+        const isNewList = list !== shown.tornadoes;
+        if (isNewList) {
           shown.tornadoes = list;
           paths.show(list);
           stateLines.bringToFront();
@@ -166,6 +172,7 @@
         toggleWarned(showWarned);
         paths.select(selected); // after the state lines, so the selected path stays on top of them
         labels.setSelected(selected);
+        if (isNewList) roads?.renumber(); // no street name is written over a path
         areas.sendToBack();
       },
       zoomToTornado(tornado) {
@@ -179,10 +186,9 @@
       showRoads(on) {
         wantsRoads = on;
         guardRoads(() => {
-          roads ??= UI.createRoadLayers({
-            map, renderer, index, getPalette, afterAdd: areas.sendToBack, onStatus: onRoadsStatus, guard: guardRoads,
-            getFocus: () => (shown.state === Core.ALL_STATES ? null : shown.state),
-            numbers: UI.createRouteNumbers({ map, getLayout: labels.layout }),
+          roads ??= UI.createAllRoads({
+            map, renderer, index, getPalette, sendAreasToBack: areas.sendToBack, onStatus: onRoadsStatus, guard: guardRoads,
+            getFocus: () => (shown.state === Core.ALL_STATES ? null : shown.state), getLayout: labels.layout, getTornadoes: () => shown.tornadoes ?? [],
           });
         });
         drawRoads();

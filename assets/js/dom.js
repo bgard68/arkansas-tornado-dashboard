@@ -41,7 +41,8 @@
 
   /**
    * Adds a data file to the page as a script, because a page opened from a folder may not fetch
-   * files. Callers build `path` from the fixed list of states, never from the address of the page.
+   * files. Callers build `path` from the fixed list of states or from a county's checked Census
+   * id, never from the address of the page.
    */
   function addDataScript(path, onLoad, onMissing) {
     const script = el('script', { src: path });
@@ -51,5 +52,11 @@
     document.head.append(script);
   }
 
-  Object.assign(UI, { el, svg, button, simpleTable, prefersReducedMotion, addDataScript });
+  /** What a Leaflet map shows now, as [south, west, north, east]. */
+  function viewBounds(map) {
+    const bounds = map.getBounds();
+    return [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()];
+  }
+
+  Object.assign(UI, { el, svg, button, simpleTable, prefersReducedMotion, addDataScript, viewBounds });
 })();

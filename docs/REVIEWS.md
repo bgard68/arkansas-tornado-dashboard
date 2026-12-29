@@ -443,3 +443,42 @@ Tests that held the old behavior were changed because the owner asked for the ne
 ### Not checked
 
 A real phone, Firefox and Safari, and a screen reader. CodeQL runs only on GitHub, after publishing.
+
+## Local roads of Arkansas: the review of December 29
+
+Zoomed in, the map of Arkansas now shows county roads, streets and street names. The owner saw the size of the files and pictures of both themes, and approved the look, before the review.
+
+### Who reviewed it, and the result
+
+| Role | What it checked | Verdict |
+|---|---|---|
+| Designer | The page in both themes on a wide and a narrow screen, with a missing file, a slow one and the state border | Changes needed: three. |
+| Security engineer | Hostile files, archives and addresses, and all 75 published files | Approved, three small points. |
+| DevSecOps engineer | Workflows, line endings, secrets, a rebuild that gave the same bytes | Approved |
+| QA and architect | All tests, 34 mistakes planted on purpose, all 75 files against the source archives | Changes needed: one defect and one wrong figure. |
+
+### Fixed
+
+| Finding | Found by | What was done |
+|---|---|---|
+| Street names were written over tornado paths that were not selected | Designer | No street name comes near a path on the map, also after the filters change |
+| When the file of a county could not be loaded, all roads there vanished closer than zoom 13 | Designer | The main roads of the state stay until every county in view has loaded |
+| Beside the border, the other state was empty without a word | Designer | A note says that only Arkansas has roads this close |
+| Route signs stayed after the Roads box was unticked closer than zoom 13 | QA | They go with the roads |
+| The data notes gave 4,995 main roads. There are 5,995 | QA | Corrected, and a test compares the figures in the documents with the files |
+| Fourteen planted mistakes were not noticed by any test | QA | A test for each |
+| One road could have any number of points, which would have made placing its name slow | Security | At most 5,000. The longest real road has 578 |
+| The same small function stood in three files | Architect | One copy |
+
+### Tests that changed with the page
+
+Seven existing tests held the old rule for Arkansas: roads and signs hidden closer than zoom 13, and the map no closer than zoom 14. The owner approved their change to the new rule. The old rule is still tested on another state.
+
+### Not fixed
+
+- Paths of unknown rating are gray, as roads are. They are thicker and of another gray.
+- Between zoom 11.5 and 13 nothing says that local roads are still loading. The main roads are there.
+
+### Not checked
+
+A real phone, Firefox and Safari, and a screen reader. CodeQL runs only on GitHub, after publishing.

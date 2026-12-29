@@ -18,6 +18,7 @@
     "start": "node scripts/serve.mjs",
     "build:data": "node scripts/build-data.mjs",
     "roads": "node scripts/build-roads.mjs",
+    "roads:local": "node scripts/build-local-roads.mjs",
     "build:site": "node scripts/stage-site.mjs",
     "lint": "eslint .",
     "pretest": "node scripts/require-tests.mjs",

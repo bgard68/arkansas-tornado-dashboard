@@ -5,7 +5,7 @@ import { fakeDocument } from './fake-dom.mjs';
 import { fakeShape } from './fake-map.mjs';
 
 // Without state-data.js: the roads are loaded without the tornado loader.
-for (const file of ['dom', 'panel-guard', 'tornado-view', 'map-areas', 'map-state-lines', 'road-files', 'map-route-numbers', 'map-roads', 'roads-control', 'map']) {
+for (const file of ['dom', 'panel-guard', 'tornado-view', 'map-areas', 'map-state-lines', 'road-files', 'map-route-numbers', 'map-street-names', 'map-roads', 'map-county-roads', 'map-all-roads', 'roads-control', 'map']) {
   await import(`../../../assets/js/${file}.js`);
 }
 const UI = globalThis.TornadoUI;
@@ -66,7 +66,7 @@ export function createRoadsPage(page, scope) {
     index: scope.index,
     tornadoes: scope.data.tornadoes,
     warnings: scope.data.lastNight.warnings,
-    onSelectPlace() {}, onChooseTornado() {}, onTierChange() {},
+    onSelectPlace() {}, onChooseTornado() {}, onTierChange() {}, onStreetStatus() {},
     onRoadsStatus(status) {
       statuses.push(status);
       withRoads((control) => control.show(status));

@@ -33,7 +33,7 @@ const mapEvents = new Map();
 let zoom = 5;
 const map = {
   fitBounds: (bounds) => framed.push(bounds),
-  setMaxBounds() {}, invalidateSize() {}, getZoom: () => zoom, getBounds: () => ({ intersects: () => true }),
+  setMaxBounds() {}, setMaxZoom() {}, invalidateSize() {}, getZoom: () => zoom, getBounds: () => ({ intersects: () => true }),
   on(type, listener) { mapEvents.set(type, listener); return map; },
   hasLayer: ({ onMap }) => onMap,
 };
