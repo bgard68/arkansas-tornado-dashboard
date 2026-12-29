@@ -138,6 +138,12 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     assert.ok(contrast(highlight, colors.get('--map-border')) >= 3);
   });
 
+  test(`${theme}: a browser's automatic dark mode may not repaint the page`, () => {
+    const from = css.indexOf({ dark: ':root {', light: ':root[data-theme="light"] {' }[theme]);
+    const schemes = [...css.slice(from, css.indexOf('}', from)).matchAll(/\n {2}color-scheme: ([^;]+);/g)].map(([, scheme]) => scheme);
+    assert.deepEqual(schemes, [`only ${theme}`], 'without "only", Chrome turned the names white on a white map');
+  });
+
   test(`${theme}: a place name has a soft halo and no outline, and reads on that halo`, () => {
     const names = readFileSync(new URL('../../assets/css/map.css', import.meta.url), 'utf8');
     const start = '\n.map-label span {\n';

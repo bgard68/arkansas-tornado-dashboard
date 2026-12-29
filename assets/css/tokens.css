@@ -1,6 +1,6 @@
 /* Colors and base type. The canvas map reads these through readPalette() in theme.js. */
 :root {
-  color-scheme: dark;
+  color-scheme: only dark; /* "only": a browser's automatic dark mode must not repaint the page */
   --page: #0a0e17;
   --surface: #101624;
   --raised: #182238;
@@ -49,7 +49,7 @@
 }
 
 :root[data-theme="light"] {
-  color-scheme: light;
+  color-scheme: only light;
   --sign-brightness: 1;
   --page: #f2f5f9;
   --surface: #ffffff;
