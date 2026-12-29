@@ -36,6 +36,8 @@
   <script defer src="assets/js/last-night-text.js"></script>
   <script defer src="assets/js/all-states.js"></script>
   <script defer src="assets/js/state-scope.js"></script>
+  <script defer src="assets/js/roads.js"></script>
+  <script defer src="assets/js/road-look.js"></script>
   <!-- Views: each gets its data and callbacks from app.js. -->
   <script defer src="assets/js/dom.js"></script>
   <script defer src="assets/js/panel-guard.js"></script>
@@ -51,6 +53,9 @@
   <script defer src="assets/js/map-state-lines.js"></script>
   <script defer src="assets/js/map-labels.js"></script>
   <script defer src="assets/js/map-legend.js"></script>
+  <script defer src="assets/js/road-files.js"></script>
+  <script defer src="assets/js/map-roads.js"></script>
+  <script defer src="assets/js/roads-control.js"></script>
   <script defer src="assets/js/map.js"></script>
   <script defer src="assets/js/empty-notice.js"></script>
   <script defer src="assets/js/bar-chart.js"></script>
@@ -115,6 +120,7 @@
       <div id="place-chip" class="place-chip" hidden></div>
     </section>
     <p id="announcement" class="visually-hidden" role="status"></p>
+    <p id="roads-announcement" class="visually-hidden" role="status"></p>
 
     <section id="stats" class="stats" aria-label="Totals for the tornadoes shown" tabindex="-1"></section>
 
@@ -126,6 +132,7 @@
           <div id="map-empty" class="map-empty" hidden></div>
         </div>
         <div id="legend" class="legend-bar"></div>
+        <div id="roads" class="roads-bar"></div>
       </section>
 
       <div class="rail">
@@ -180,6 +187,7 @@
         <li><strong>Cities are estimates.</strong> A city counts when its 2024 limits lie within half the tornado's recorded width of the drawn path and it is in a <span data-area-word="one">county</span> the tornado hit, even for older tornadoes. <span data-home-state-only>A few towns are added or left out because the official account says so.</span><span data-other-states hidden>The city lists here come from the drawn paths and were not checked against written accounts.</span></li>
         <li><strong>State lines.</strong> Rating, length and width are for the whole track. Deaths and injuries use the <span data-state-name="adjective">Arkansas</span> part where the source gives one.</li>
         <li><strong>Warnings are not tornadoes.</strong> Warned areas are never counted or drawn as paths.</li>
+        <li><strong>Roads are background only.</strong> Tick Roads under the map to see interstates, and from a closer zoom U.S. highways, state highways and other main roads. They come from the U.S. Census Bureau's TIGER/Line Shapefiles, 2025. Small local roads are not included, and roads have no names on the map. Tornado paths are approximate: do not read them to the street. At the closest zoom roads are hidden.</li>
         <li><strong>Times</strong> are Central Standard Time all year.</li>
       </ul>
       <p><a href="https://github.com/bgard68/arkansas-tornado-dashboard/blob/main/docs/DATA.md" rel="noopener noreferrer">How the data was built, and its limits</a></p>

@@ -12,6 +12,9 @@ export const SPC_LAST_YEAR = 2025;
 /** About 11 metres. Paths and boundaries are rounded before any test, so the file reproduces it. */
 export const COORDINATE_DECIMALS = 4;
 
+/** The year of the Census road files. A year's files do not change once they are published. */
+const TIGER_YEAR = 2025;
+
 const SPC_DATA = 'https://www.spc.noaa.gov/wcm/data';
 const TIGERWEB = 'https://tigerweb.geo.census.gov/arcgis/rest/services/Generalized_ACS2024';
 
@@ -27,6 +30,8 @@ export const URLS = {
   places: `${TIGERWEB}/Places_CouSub_ConCity_SubMCD/MapServer/10`,
   /** One file per state: this address, the state's FIPS number without a leading zero, and ".csv". */
   population: 'https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024_',
+  /** One archive per state: this address, the state's two-digit FIPS number and "_prisecroads.zip". */
+  roads: `https://www2.census.gov/geo/tiger/TIGER${TIGER_YEAR}/PRISECROADS/tl_${TIGER_YEAR}_`,
 };
 
 export const ALLOWED_HOSTS = new Set(Object.values(URLS).map((url) => new URL(url).host));
@@ -40,6 +45,44 @@ export const DOWNLOAD_LIMITS = {
   maxBackoffMs: 30_000,
   maxBytes: 40 * MB,
   maxUnzippedBytes: 250 * MB,
+};
+
+/** The roads drawn under the tornado paths: scripts/build-roads.mjs and scripts/lib/roads.mjs. */
+export const ROADS = {
+  vintage: `TIGER/Line ${TIGER_YEAR}`,
+  /** The largest archive, Tennessee's, unpacks to 24.1 million bytes (23 MB here), in seven files. */
+  maxZipEntries: 16,
+  maxUnzippedBytes: 100 * MB,
+  /**
+   * No point of a road is left out unless it lies this close to the line that remains. Roads
+   * show up to zoom 13, where one pixel is 14.5 metres in the north of Missouri, 15.7 at 35
+   * degrees north and 17.2 in the south of Texas: so this is about one pixel there, and a
+   * quarter of one at zoom 11. With the rounding of positions to about 11 metres, a road in
+   * the published files lies at most 22 metres from where the source has it.
+   */
+  toleranceMetres: 15,
+  /** Whoever looks at a state's roads downloads its whole file, so it stays under a megabyte. */
+  maxFileBytes: 1_000_000,
+  /**
+   * The most steps that joining and thinning one state's roads may take: see
+   * scripts/lib/work-limit.mjs. The 2025 files need 2.2 to 6.3 million (Tennessee the most),
+   * so this is more than nine times the largest. A line drawn to be slow to thin, or
+   * thousands of roads run into one point, would otherwise take minutes or hours.
+   */
+  maxWorkSteps: 60_000_000,
+  /**
+   * A build stops when a state has fewer lines or points than these, because the source is
+   * then broken or cut short. Each is about nine tenths of what the 2025 files give.
+   */
+  minimums: {
+    AR: { lines: 3_200, points: 54_000 },
+    LA: { lines: 5_500, points: 52_000 },
+    MS: { lines: 2_200, points: 34_000 },
+    MO: { lines: 2_750, points: 45_000 },
+    OK: { lines: 2_350, points: 25_000 },
+    TN: { lines: 3_800, points: 59_000 },
+    TX: { lines: 7_900, points: 73_000 },
+  },
 };
 
 /** Tolerances used when records from different sources are compared. */

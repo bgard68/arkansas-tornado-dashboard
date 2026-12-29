@@ -129,6 +129,18 @@ When a matched survey gives a different rating, the record keeps its own and has
 - **Weak tornadoes since 2021 are undercounted, mostly in West Texas.** Landspouts are usually weak tornadoes that form from the ground up. Some NWS offices, above all Lubbock, Midland, Amarillo and Memphis, file them as wind, although [the NWS instruction](https://www.weather.gov/media/directives/010_pdfs/pd01016005curr.pdf) (section 47.4) calls them tornadoes when reliable reports meet its criteria. About 69 since June 2021 are not listed here: 60 in Texas, four in Arkansas, two each in Missouri and Oklahoma, and one in Tennessee. None has deaths or injuries. Three of the Texas ones, from May 2023, are in NCEI as tornadoes too, but SPC does not have them. All of them stay out because the dashboard follows the official lists. The repository owner decided on December 25, 2026 to leave them out; [the review](REVIEWS.md#high-wind-or-tornado-the-review-of-december-25) has the details.
 - **Counts are not a climate trend.** Reporting has improved, and weak tornadoes were often missed in earlier decades.
 
+## Roads
+
+Roads are background on the map, not tornado data. No figure, list or filter uses them.
+
+- **Source.** U.S. Census Bureau, TIGER/Line Shapefiles 2025, primary and secondary roads, [one archive per state](https://www2.census.gov/geo/tiger/TIGER2025/PRISECROADS/), retrieved December 25, 2026. The archives say the files are not copyrighted and are free to use when the Census Bureau is named as the source. TIGER/Line is its registered trademark.
+- **Kinds of road.** Interstate, U.S. highway, state highway and "other main road". The last holds county roads, roads known only by a name such as turnpikes and tollways, Texas farm and ranch roads, and the business loops and spurs of interstates.
+- **Shared stretches.** The source lists a stretch once for every route that uses it. It is drawn once, as its most important kind.
+- **Accuracy.** Positions are rounded to four decimals, about 11 metres, like every other position. Lines are then thinned: no point that was left out is more than 15 metres from its line, and the build prints that distance for every state. Together, a published road lies at most 22 metres from where the Census has it, about one and a half pixels at zoom 13, the closest zoom that shows roads. The 22 metres were measured once against the source files, not by a test. 171 source roads shorter than the rounding are left out.
+- **Size.** 122 KB (Oklahoma) to 380 KB (Texas) per state, 1.6 MB for all seven.
+- **Rebuild.** `npm run roads` builds all seven files again and gives the same bytes from the same archives. It writes nothing when a file would be refused by the page, or holds far fewer roads than the 2025 files gave. It stops when a state's roads take more than 60 million steps to join and thin, about nine times what the 2025 files need, so a damaged archive cannot keep it running.
+- **Limits.** Small local roads are not included. Roads have no names or numbers. From zoom 11 a note warns that tornado paths are approximate, and closer than zoom 13 roads are hidden, because paths are not exact to the street.
+
 ## Last night
 
 The "last night" card covers noon to noon CST. It shows three different things:

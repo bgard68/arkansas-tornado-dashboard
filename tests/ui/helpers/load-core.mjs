@@ -16,6 +16,8 @@ import '../../../assets/js/by-state.js';
 import '../../../assets/js/last-night-text.js';
 import '../../../assets/js/all-states.js';
 import '../../../assets/js/state-scope.js';
+import '../../../assets/js/roads.js';
+import '../../../assets/js/road-look.js';
 import '../fixtures/tornado-data.js';
 
 export const Core = globalThis.TornadoCore;

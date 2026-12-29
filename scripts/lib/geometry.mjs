@@ -12,7 +12,8 @@ function projector(refLat) {
   return ([lat, lon]) => [lon * lonScale, lat * MILES_PER_DEGREE_LAT];
 }
 
-function pointToSegment([x, y], [ax, ay], [bx, by]) {
+/** Distance from a point to a segment in the plane, in the unit of its [x, y] arguments. */
+export function pointToSegment([x, y], [ax, ay], [bx, by]) {
   const dx = bx - ax;
   const dy = by - ay;
   const lengthSquared = dx * dx + dy * dy;

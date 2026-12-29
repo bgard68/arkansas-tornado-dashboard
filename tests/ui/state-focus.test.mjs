@@ -77,7 +77,7 @@ Object.assign(globalThis, {
 
 for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-focus', 'stat-tiles', 'bar-chart', 'charts',
   'ranking', 'tornado-list', 'selected-panel', 'last-night-panel', 'data-note', 'filters', 'place-chip', 'place-search', 'empty-notice',
-  'map-legend', 'scoped-panels']) {
+  'map-legend', 'roads-control', 'scoped-panels']) {
   await import(`../../assets/js/${file}.js`);
 }
 const UI = globalThis.TornadoUI;
@@ -345,6 +345,56 @@ test('changing the state many times adds no listener to the page', async () => {
   const before = count();
   for (let i = 0; i < 20; i += 1) choose(i % 2 === 0 ? 'TX' : 'ALL');
   assert.deepEqual(count(), before);
+});
+
+test('the Roads box is not built again when the state changes, so it stays as the reader left it', async () => {
+  await openPage('?state=ALL');
+  const box = () => elementsIn(getElementById('roads')).find(({ tagName }) => tagName === 'input');
+  const first = box();
+  assert.equal(first.checked, false);
+  first.checked = true;
+  choose('TX');
+  choose('LA');
+  goBackTo('?state=ALL');
+  goBackTo('?state=ALL&focus=TX');
+  assert.equal(box(), first);
+  assert.equal(first.checked, true);
+});
+
+test('with roads on, a change of state reads out the state and what the roads say: neither is lost', async () => {
+  await openPage('?state=ALL');
+  const roadsSaid = () => getElementById('roads-announcement').textContent;
+  // The real map reports on its roads while the page changes state. The stand-in is made to do the same.
+  let shown = page.map;
+  let whileUpdating = null;
+  Object.defineProperty(page, 'map', {
+    get: () => shown,
+    set(next) {
+      shown = next;
+      whileUpdating?.(next.given);
+    },
+  });
+  const roads = (rest) => ({ on: true, zoom: 8.6, kinds: [], loading: [], failed: [], ...rest });
+  whileUpdating = ({ onRoadsStatus }) => onRoadsStatus(roads({ loading: ['Louisiana'] }));
+  choose('LA');
+  const showing = `Showing Louisiana only. ${page.map.view.tornadoes.length} tornadoes.`;
+  assert.deepEqual([said(), roadsSaid()], [showing, 'Loading roads for Louisiana.']);
+  whileUpdating = null;
+  // Later the roads speak alone, and then the page: each leaves what the other said.
+  page.map.given.onRoadsStatus(roads({ zoom: 12 }));
+  assert.deepEqual([said(), roadsSaid()], [showing, 'Paths are approximate: do not read them to the street.']);
+  choose('ALL');
+  assert.match(said(), /^Showing all seven states\. \d+ tornadoes\.$/);
+  assert.equal(roadsSaid(), 'Paths are approximate: do not read them to the street.');
+});
+
+test('the focus code gets its announcer and the State menu from app.js, and looks up no element itself', () => {
+  const read = (name) => readFileSync(new URL(`../../assets/js/${name}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('state-focus.js'), /getElementById|querySelector/);
+  // One announcer, in app.js: the only code that writes what screen readers are told.
+  for (const name of ['state-focus.js', 'roads-control.js', 'map-roads.js', 'map.js']) assert.doesNotMatch(read(name), /announcement/, name);
+  assert.equal(read('app.js').match(/textContent = text/g).length, 1);
+  assert.doesNotMatch(read('app.js'), /byId\('(roads-)?announcement'\)/, 'only through the announcer');
 });
 
 test('the page of one state has no bar, and its menu opens other pages as before', async () => {

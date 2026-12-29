@@ -27,6 +27,12 @@
 
   const isOneColumn = matchMedia('(max-width: 1023.98px)');
 
+  // The one voice for screen readers. The roads speak in a place of their own: the page and the
+  // roads often speak at the same moment, as when another state comes into focus with roads on,
+  // and in one place the later would write over the earlier before either is read out.
+  const SPOKEN_IN = { page: 'announcement', roads: 'roads-announcement' };
+  const announce = (text, voice = 'page') => { byId(SPOKEN_IN[voice]).textContent = text; };
+
   function reveal(id, block = 'nearest') {
     byId(id).scrollIntoView({ block, behavior: UI.prefersReducedMotion() ? 'auto' : 'smooth' });
   }
@@ -92,6 +98,23 @@
       onSelectPlace: selectPlace,
       onChooseTornado: chooseTornado,
       onTierChange: (tier) => withLegend((legend) => legend.setTier(tier)),
+      onRoadsStatus: (status) => withRoads((control) => control.show(status)),
+      guardRoads: (work) => withRoads(() => work()),
+    }));
+    // Without the map the Roads box has nothing to switch, so it is not shown.
+    function hideRoadsWithoutMap() {
+      let isThere = false;
+      withMap(() => { isThere = true; });
+      byId('roads').hidden = !isThere;
+    }
+    // The box and the roads on the map are one part: a failure in either shows here, not in the map.
+    const withRoads = guard('The roads', 'roads', (container) => UI.createRoadsControl({
+      container,
+      onToggle(on) {
+        withMap((map) => map.showRoads(on));
+        hideRoadsWithoutMap();
+      },
+      announce: (text) => announce(text, 'roads'),
     }));
     const withTabs = guard('The tabs', 'side-tabs', UI.initTabs);
 
@@ -150,55 +173,38 @@
       };
       const byFilters = 'filters' in patch ? [...filterPanels, ...scopedPanels.byFilters] : [];
       for (const withPanel of [...byFilters, ...otherPanels, ...scopedPanels.always]) withPanel((panel) => panel.update(view));
-      byId('announcement').textContent = view.selected === null
+      hideRoadsWithoutMap();
+      announce(view.selected === null
         ? `${Core.plural(view.tornadoes.length, 'tornado', 'tornadoes')} shown.`
-        : `Selected: ${UI.tornadoName(view.selected)}, ${UI.tornadoTime(view.selected)}.`;
+        : `Selected: ${UI.tornadoName(view.selected)}, ${UI.tornadoTime(view.selected)}.`);
     }
 
-    /** Makes the whole page about one state, or all again, without loading it again. */
-    function changeScope(next) {
-      if (next === scope.state) return;
-      const { activeElement } = document;
-      const { filters, selected } = state;
-      withSearch((search) => search.close()); // an open list offers places of the state before
+    /** Makes the page about another state, or all again. Only state-focus.js asks for this. */
+    function rescope(next) {
       scope = openScope(next);
       UI.showStateWords(next, Core.HOME_STATE);
       scopedPanels = buildScopedPanels();
-      withStatePicker((picker) => picker.show(next.code));
-      const keepsPlace = filters.place !== null && scope.index.get(filters.place.id) !== undefined;
-      setState({
-        filters: keepsPlace ? filters : { ...filters, place: null, cityScope: 'limits' },
-        selected: scope.recordOf(selected),
-        showWarned: false, // the new state may have no warned area, and then no button either
-      });
-      byId('announcement').textContent = `Showing ${next === Core.ALL_STATES ? 'all seven states' : `${next.name} only`}. ${
-        Core.plural(state.shown.length, 'tornado', 'tornadoes')}.`;
-      // Building a panel again takes the focus from inside it.
-      if (document.activeElement === document.body && activeElement !== document.body) focusStateMenu();
+      return scope;
     }
-    const focusStateMenu = () => byId('state').focus({ preventScroll: true });
-
-    /** Only on the page with all states: choosing a state changes this page, and there are ways back. */
-    function startFocus() {
-      const address = UI.createFocusAddress({ onChange: changeScope });
-      goToState = (code) => address.open(Core.STATE_CHOICES.find((choice) => choice.code === code));
-      otherPanels.push(guard('The bar above the map', 'focus-bar', (container) => UI.createFocusBar({
-        container,
-        onLeave() {
-          address.open(Core.ALL_STATES);
-          focusStateMenu();
-        },
-      })));
-    }
-
-    const showsAllStates = Core.showsAllStates();
-    if (showsAllStates) startFocus();
+    // Only on the page with all states: choosing a state changes this page.
+    const focus = Core.showsAllStates() ? UI.startStateFocus({
+      guard,
+      current: () => ({ scope, ...state }),
+      rescope,
+      setState,
+      announce,
+      focusMenu: () => byId('state').focus({ preventScroll: true }),
+      closeSearch: () => withSearch((search) => search.close()),
+      showInMenu: (code) => withStatePicker((picker) => picker.show(code)),
+      addPanel: (panel) => otherPanels.push(panel),
+    }) : null;
+    if (focus !== null) goToState = focus.open;
     setState({ filters: state.filters });
     const withSearch = guard('The place search', 'place-field', () => UI.initPlaceSearch({
       input: byId('place-input'), list: byId('place-list'), search: (text) => Core.searchPlaces(scope.index, text), onSelectPlace: selectPlace,
     }));
     startColors(() => withMap((map) => map.restyle()));
-    if (showsAllStates) changeScope(Core.focusFromQuery(location.search));
+    focus?.show(Core.focusFromQuery(location.search));
   }
 
   function showLoading(on) {

@@ -19,6 +19,7 @@
   --map-dim-border: #1c2538;
   --map-city: #172036;
   --map-city-border: #4a5a80;
+  --map-road: #616161; /* a gray with no color in it, much dimmer than a path of unknown rating */
   --ef-unknown: #8b93a3;
   --ef-0: #bc4500;
   --ef-1: #d4581e;
@@ -58,6 +59,7 @@
   --map-dim-border: #d3dbe7;
   --map-city: #f1f5fa;
   --map-city-border: #9fadc4;
+  --map-road: #a0a0a0;
   --ef-unknown: #6f7785;
   --ef-0: #d07803;
   --ef-1: #bf6001;

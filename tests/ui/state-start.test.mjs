@@ -27,7 +27,7 @@ globalThis.document = {
 };
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.addEventListener = () => {};
-for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-data', 'state-focus', 'scoped-panels']) {
+for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-data', 'state-focus', 'roads-control', 'scoped-panels']) {
   await import(`../../assets/js/${file}.js`);
 }
 const UI = globalThis.TornadoUI;

@@ -194,6 +194,90 @@
 .ef-4 { --sample: var(--ef-4); }
 .ef-5 { --sample: var(--ef-5); }
 
+.road-sample { --sample: var(--map-road); }
+
+/* The Roads switch, then the key to the gray lines and the notes. The switch comes first and
+   the words start at its top, so words that come and go never move it. */
+.roads-bar {
+  --switch-height: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding: 0 var(--card-padding) 6px;
+}
+
+.roads-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: var(--switch-height);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.roads-switch input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.roads-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0 14px;
+}
+
+.roads-key {
+  flex: 0 1 auto;
+}
+
+/* An empty note takes no room, and no gap either. */
+.roads-words p:empty {
+  display: none;
+}
+
+/* Not a caption: it says that something went wrong. */
+.roads-failure {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+@media (pointer: coarse), (max-width: 599px) {
+  .roads-bar {
+    --switch-height: var(--control-height);
+  }
+}
+
+/* Beside the switch from here on, in room that is always kept, so the page below stays put. */
+@media (min-width: 600px) {
+  .roads-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+  }
+
+  .roads-words {
+    --room: calc((var(--switch-height) - 16px) / 2 + 48px); /* three lines of 16 pixels: key, failure, note */
+    min-height: var(--room);
+    padding-top: calc((var(--switch-height) - 16px) / 2); /* the first line level with the label */
+  }
+}
+
+/* Beside the rail the map takes what height is left, so here the room does not grow either. */
+@media (min-width: 1024px) {
+  .roads-words {
+    height: var(--room);
+    overflow-y: auto;
+  }
+}
+
 .dot-sample {
   width: 6px;
   height: 6px;

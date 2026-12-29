@@ -33,6 +33,15 @@ The page opens with Arkansas. The **State** menu at the top switches to another 
 
 **Arkansas had the closest review.** Its records got the most checking by hand, and its city hits were compared with the written accounts where there are any. The other states follow the same rules, but their city hits rest on the drawn paths and were not checked against written accounts.
 
+## Roads on the map
+
+Tick **Roads** under the map to draw interstates, U.S. highways, state highways and other main roads as thin gray lines under the tornado paths. The box is off at first, and the choice is not remembered.
+
+- Interstates show from zoom 7 and the other roads from zoom 8.5. From zoom 11 a note says that tornado paths are approximate and must not be read to the street. Closer than zoom 13 all roads are hidden. A note beside the box says when to zoom in or out.
+- A state's roads file, 120 to 380 KB, is loaded only when the box is ticked and that state is in view.
+- Small local roads are not included. For the seven states their Census source files were about 765 MB zipped when measured once, on December 25, 2026. Main county roads that the Census Bureau lists as secondary roads are included as "other main road".
+- Roads have no names or numbers on the map, and cannot be chosen.
+
 ## Run it
 
 There is nothing to install or build. Use whichever suits you:
@@ -56,6 +65,7 @@ For the other states, that night was checked on December 25. Each state's page h
 | [NWS Damage Assessment Toolkit](https://apps.dat.noaa.gov/stormdamage/damageviewer/) | Surveyed paths, mostly from 2016 on, and tornadoes after August 2026 |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | Archived NWS warnings and storm reports for the last night |
 | [U.S. Census Bureau](https://www.census.gov/) | County and city boundaries, city populations |
+| [U.S. Census Bureau, TIGER/Line Shapefiles 2025](https://www2.census.gov/geo/tiger/TIGER2025/PRISECROADS/) | Roads: interstates, U.S. highways, state highways and other main roads |
 
 Keep these limits in mind:
 
@@ -98,6 +108,7 @@ You need Node.js 22.13 or later and [gitleaks](https://github.com/gitleaks/gitle
 |---|---|
 | `npm run check` | Everything CI runs: secret scan, commit check, hygiene check, lint and tests |
 | `npm run build:data -- --refresh` | Downloads the sources again and rebuilds the Arkansas data file. Add `--state TX` for another state |
+| `npm run roads` | Rebuilds the seven roads files from the Census road archives. Needed only for a new year of Census files. Add `--state TX` for one state |
 | `npm start` | Serves the page at `http://127.0.0.1:8080/`, for this computer only. Use `npm start -- --port 9000` for another port |
 
 **Refresh the data.** Only the repository owner may update the published data.

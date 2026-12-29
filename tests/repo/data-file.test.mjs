@@ -11,10 +11,12 @@ import { REPO_ROOT } from "./helpers/git-sandbox.mjs";
 const PREFIX = "globalThis.TORNADO_DATA = ";
 const SUFFIX = ";\n";
 
-function parseDataFile(text) {
-  assert.ok(text.startsWith(PREFIX), "must start with the assignment");
+const ROADS_PREFIX = "globalThis.TORNADO_ROADS = ";
+
+function parseDataFile(text, prefix = PREFIX) {
+  assert.ok(text.startsWith(prefix), "must start with the assignment");
   assert.ok(text.endsWith(SUFFIX), "must end with the statement");
-  return JSON.parse(text.slice(PREFIX.length, -SUFFIX.length));
+  return JSON.parse(text.slice(prefix.length, -SUFFIX.length));
 }
 
 test("the data file is one assignment of plain JSON", () => {
@@ -24,11 +26,23 @@ test("the data file is one assignment of plain JSON", () => {
 
 test("so is the file of every other state", () => {
   const folder = join(REPO_ROOT, "assets", "data");
-  const names = readdirSync(folder);
+  const names = readdirSync(folder).filter((name) => name.startsWith("tornado-data-"));
   assert.equal(names.length, 6);
   for (const name of names) {
     const data = parseDataFile(readFileSync(join(folder, name), "utf8"));
     assert.ok(Array.isArray(data.tornadoes) && data.tornadoes.length > 0, name);
+  }
+});
+
+test("so is the roads file of every state, and the folder holds nothing else", () => {
+  const folder = join(REPO_ROOT, "assets", "data");
+  const all = readdirSync(folder);
+  const names = all.filter((name) => name.startsWith("roads-"));
+  assert.equal(names.length, 7);
+  assert.equal(all.length, 6 + 7, "a file that is neither tornado data nor roads");
+  for (const name of names) {
+    const data = parseDataFile(readFileSync(join(folder, name), "utf8"), ROADS_PREFIX);
+    assert.ok(Array.isArray(data.lines) && data.lines.length > 0, name);
   }
 });
 

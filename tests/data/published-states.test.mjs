@@ -34,8 +34,10 @@ const files = new Map(STATE_CODES.filter((code) => code !== 'AR').map((code) => 
   return [code, { state, text, data: deserialize(text) }];
 }));
 
-test('there is one file per state and nothing else in the folder', () => {
-  assert.deepEqual(readdirSync(new URL('assets/data/', REPO)).sort(), [...files.values()].map(({ state }) => state.output.split('/').at(-1)).sort());
+test('there is one file per state, one roads file per state, and nothing else in the folder', () => {
+  const tornadoFiles = [...files.values()].map(({ state }) => state.output.split('/').at(-1));
+  const roadsFiles = STATE_CODES.map((code) => `roads-${code.toLowerCase()}.js`);
+  assert.deepEqual(readdirSync(new URL('assets/data/', REPO)).sort(), [...tornadoFiles, ...roadsFiles].sort());
 });
 
 for (const [code, { state, text, data }] of files) {

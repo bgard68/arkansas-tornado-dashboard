@@ -1,4 +1,5 @@
 // Builds DOM nodes. Text always becomes a text node, so data can never turn into markup.
+// Also adds a data file to the page, for the tornado loader and the roads loader alike.
 (() => {
   'use strict';
   const UI = (globalThis.TornadoUI ??= {});
@@ -38,5 +39,17 @@
 
   const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  Object.assign(UI, { el, svg, button, simpleTable, prefersReducedMotion });
+  /**
+   * Adds a data file to the page as a script, because a page opened from a folder may not fetch
+   * files. Callers build `path` from the fixed list of states, never from the address of the page.
+   */
+  function addDataScript(path, onLoad, onMissing) {
+    const script = el('script', { src: path });
+    // The browser fires this right after it has run the script, before it runs another.
+    script.addEventListener('load', onLoad);
+    script.addEventListener('error', onMissing);
+    document.head.append(script);
+  }
+
+  Object.assign(UI, { el, svg, button, simpleTable, prefersReducedMotion, addDataScript });
 })();

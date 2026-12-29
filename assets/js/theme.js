@@ -50,6 +50,7 @@
       stateHighlight: read('--map-state-highlight'),
       city: read('--map-city'),
       cityBorder: read('--map-city-border'),
+      road: read('--map-road'),
       accent: read('--accent'),
       warned: read('--warned'),
       // The same, for the states beside the one in focus.

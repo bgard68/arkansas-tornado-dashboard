@@ -14,6 +14,8 @@ export const PURE_PAGE_MODULES = [
   "assets/js/outline.js",
   "assets/js/path-width.js",
   "assets/js/places.js",
+  "assets/js/road-look.js",
+  "assets/js/roads.js",
   "assets/js/scope-text.js",
   "assets/js/sorting.js",
   "assets/js/state-scope.js",

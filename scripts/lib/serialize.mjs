@@ -6,7 +6,7 @@ const PREFIX = 'globalThis.TORNADO_DATA = ';
 const SCHEMA_VERSION = 1;
 
 /** Keeps the text safe in any HTML or script context. JSON.parse reads it back unchanged. */
-const toJson = (value) => JSON.stringify(value).replace(/[<\u2028\u2029]/g, (character) => (
+export const toJson = (value) => JSON.stringify(value).replace(/[<\u2028\u2029]/g, (character) => (
   `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`));
 
 function publicTornado(tornado, shareKey) {
@@ -50,8 +50,18 @@ export function serialize(dataset) {
   return `${PREFIX}{\n${[...lines, `"lastNight":{\n${nightLines.join(',\n')}\n}`].join(',\n')}\n};\n`;
 }
 
+const SUFFIX = ';\n';
+
+/**
+ * Reads back a file that is one assignment of plain JSON: the object between `prefix` and
+ * the closing semicolon. `kind` names the file in the error, as in "Not a roads file".
+ */
+export function readAssignment(text, prefix, kind) {
+  if (!text.startsWith(prefix) || !text.endsWith(SUFFIX)) throw new Error(`Not a ${kind} file`);
+  return JSON.parse(text.slice(prefix.length, -SUFFIX.length));
+}
+
 /** Reads a published file back into an object. */
 export function deserialize(text) {
-  if (!text.startsWith(PREFIX) || !text.endsWith(';\n')) throw new Error('Not a tornado data file');
-  return JSON.parse(text.slice(PREFIX.length, -2));
+  return readAssignment(text, PREFIX, 'tornado data');
 }

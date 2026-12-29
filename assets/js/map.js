@@ -35,7 +35,7 @@
     return map;
   }
 
-  function createMap({ container, index, tornadoes, warnings, onSelectPlace, onChooseTornado, onTierChange }) {
+  function createMap({ container, index, tornadoes, warnings, onSelectPlace, onChooseTornado, onTierChange, onRoadsStatus, guardRoads }) {
     const map = createLeafletMap(container);
     // One canvas for everything: separate canvases would block each other's mouse events.
     const renderer = L.canvas({ padding: 0.3, tolerance: matchMedia('(pointer: coarse)').matches ? 12 : 5 });
@@ -64,6 +64,7 @@
     // One state needs no line around it: there is nothing beside it.
     const stateLines = Core.showsAllStates() ? UI.createStateLines({ map, renderer, index, getPalette }) : null;
     const labels = UI.createLabels({ map, index });
+    let roads = null; // made when the reader first switches roads on, see showRoads()
 
     let tier = Core.zoomTier(map.getZoom());
     onTierChange(tier);
@@ -110,6 +111,7 @@
       stateLines.highlight(only);
       wholeView = areas.focusBounds();
       frame(wholeView);
+      roads?.refresh(); // also when the frame did not move: the roads of the state before must go
     }
 
     return {
@@ -130,11 +132,25 @@
         frame(L.latLngBounds(tornado.path), { padding: [50, 50], maxZoom: 11 });
       },
       showWholeState: () => frame(wholeView),
+      /**
+       * Roads to find one's way, above the areas and below the paths. `onRoadsStatus` hears how it
+       * went. All of it runs under `guardRoads`, so a failure in the roads leaves the map standing.
+       */
+      showRoads(on) {
+        guardRoads(() => {
+          roads ??= UI.createRoadLayers({
+            map, renderer, index, getPalette, afterAdd: areas.sendToBack, onStatus: onRoadsStatus, guard: guardRoads,
+            getFocus: () => (shown.state === Core.ALL_STATES ? null : shown.state),
+          });
+        });
+        roads?.show(on);
+      },
       restyle() {
         palette = UI.readPalette();
         areas.restyle();
         paths.restyle();
         stateLines?.restyle();
+        roads?.restyle();
       },
     };
   }

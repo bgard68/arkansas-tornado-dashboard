@@ -10,15 +10,6 @@
 
   const oneProblem = (text) => ({ total: 1, problems: [text] });
 
-  /** The path comes from the fixed list of states, never from the address of the page. */
-  function addScript({ code }, onLoad, onMissing) {
-    const script = UI.el('script', { src: Core.stateDataPath(code) });
-    // The browser fires this right after it has run the script, before it runs another.
-    script.addEventListener('load', onLoad);
-    script.addEventListener('error', onMissing);
-    document.head.append(script);
-  }
-
   /** What is wrong with a state's file, or null when it is sound and about that state. */
   function findFault(data, state) {
     const check = Core.validateData(data);
@@ -41,7 +32,8 @@
       return;
     }
     globalThis.TORNADO_DATA = null; // Arkansas's data must not be taken for this state's
-    addScript(state, receive, () => report(oneProblem('the file could not be loaded')));
+    // The path comes from the fixed list of states, never from the address of the page.
+    UI.addDataScript(Core.stateDataPath(state.code), receive, () => report(oneProblem('the file could not be loaded')));
   }
 
   /** Every file has to arrive and be sound. The first that is not ends it: a part is never shown as the whole. */

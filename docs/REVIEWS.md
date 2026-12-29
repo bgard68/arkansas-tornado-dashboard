@@ -1,6 +1,6 @@
 # Review record
 
-This records who reviewed the dashboard and its data from December 23 to 25, 2026, their main findings, what was fixed, what was not, and why.
+This records who reviewed the dashboard and its data from December 23 to 28, 2026, their main findings, what was fixed, what was not, and why.
 
 **The reviewers were AI agents.** Each was given a role, such as "senior data scientist", and worked separately from the agents that built its part. None is a person, a meteorologist or a member of the National Weather Service (NWS), and no outside expert has checked this project. The repository owner made the decisions marked "owner".
 
@@ -14,6 +14,7 @@ The rules for the data are in [DATA.md](DATA.md) and [OTHER-STATES.md](OTHER-STA
 - [Not fixed](#not-fixed)
 - [Never tested](#never-tested)
 - [The corrections of December 25](#the-corrections-of-december-25)
+- [Roads on the map: the review of December 28](#roads-on-the-map-the-review-of-december-28)
 
 ## Who reviewed what
 
@@ -269,3 +270,70 @@ After the first six, all seven files were searched for the same kinds of error:
 2. Add a row with the original value, the evidence and a note for readers. Never edit a data file by hand.
 3. Get the owner's approval for that record.
 4. Rebuild all seven files and compare every record. Only the approved ones may change.
+
+## Roads on the map: the review of December 28
+
+The roads were built by two agents at the same time, one for the data files and one for the map, against a file format that was written and tested first. One finished version then went to five reviewers at once. Their findings were fixed together, and each reviewer with findings checked the fixes.
+
+### Who reviewed, and the result
+
+| Role | What it did | Result |
+|---|---|---|
+| Security and DevSecOps (one reviewer, both roles) | Gave the build 750,000 damaged archives and a 400 MB zip bomb, gave the page 16 hostile roads files, and searched every added line for private text | Three low findings, all in the build, none in the page. Approved the fixes and the finished version, in both roles |
+| Quality assurance (QA) | Planted 84 mistakes one at a time, used the page in a browser at five widths, and checked the seven roads files | The tests caught 79 of 84. Two low defects and one test that hung. After the fixes: all three closed, and 35 of 36 new planted mistakes noticed |
+| Software architect | Structure, dependencies, figures written twice, what happens to roads when the state changes | Approved, with one moderate and six low notes |
+| Designer | Looked at the real page in both color themes and measured how strong the drawn roads were | Approved on three conditions. Approved after the fixes |
+| Rules reviewer | The owner's standing rules: tests are never weakened, claims are verified, nothing private is published | Three points: one test change that needed the owner's answer, and two figures |
+
+### Fixed
+
+| Finding | Found by | What was done |
+|---|---|---|
+| Roads could not be seen at the zoom where Arkansas and Oklahoma open. The color passed its contrast test at 2.2, but a drawn line one pixel wide reached about 1.4 | Designer | A stronger gray and wider lines (owner). Roads still have no color, are thinner than the thinnest tornado path at every zoom, and are weaker than a path of any rating |
+| Roads disappeared closer than zoom 11, which is where a search for a town ends | Designer | Roads show up to zoom 13, and from zoom 11 a note says that paths are approximate (owner). This changed the first plan |
+| The legend listed kinds of road that were not drawn, and its samples were too thin to see | Designer | The key sits beside the Roads box, lists a kind only while the map draws it, and its samples are at least one pixel high |
+| The Roads box moved when it was ticked, so a second click on the same spot missed it | QA | The bar keeps its height on wide screens, and the key no longer changes the legend above it |
+| On a change of state, the roads' message for screen readers was replaced at once by the page's | QA, architect | The page has one function for its messages, and the roads have a message area of their own |
+| Five of 84 planted mistakes were not noticed by any test | QA | A test for each. After the fixes QA planted 36 more, and 35 were noticed |
+| One test hung instead of failing, because a failed comparison printed a whole roads file | QA | It compares the parts that matter and fails in under a second |
+| An archive inside every size limit could keep the build running for hours | Security | The build counts its steps and stops at 60 million, about nine times what the 2025 files need. A third slow loop was found while fixing the two that were reported |
+| The build looked at a file and then opened it, which a code scanner reports as a race | Security | The file is opened once |
+| A failed build printed its error without the cause, such as "HTTP 404" | Security | The causes are printed too |
+| The code that switches the state reached two parts of the page by name | Architect | They are passed to it |
+| With a failed map the Roads box did nothing and said nothing, and an error in the roads would have replaced the working map | Architect | The Roads bar is hidden when there is no map, and the roads fail by themselves |
+| Figures were written in more than one place: the precision, the kinds of road, the reader of a data file, and the Census year and zoom levels in the documents | Architect, rules reviewer | One copy each, or a test that fails when the copies differ |
+| A comment gave the largest archive as 26 MB. Measured, it is 24.1 | Rules reviewer | Corrected |
+| The README said that small local roads take "about 765 MB", which nothing in the repository shows | Rules reviewer | It now says the figure was measured once, on December 25, 2026 |
+| The message for roads that could not be loaded looked like a caption | Designer | Normal text color, and it says how to try again |
+
+Two existing tests said that the data folder holds only the six tornado files. With the owner's approval, asked for each test, they now require exactly those six and the seven roads files, and nothing else. No other existing test was changed except by adding to it.
+
+### Not fixed, and why
+
+| Item | Found by | Why it can wait |
+|---|---|---|
+| Roads have no names or numbers, such as I-40 | Designer | Not needed to publish. It needs new data and a review of its own, and is the suggested next step |
+| Small local roads are not included | Known from the start | Too large for a web page. See [DATA.md](DATA.md#roads) |
+| A road can lie up to 22 metres from where the Census has it, about one and a half pixels at the closest zoom | Data builder | Roads are background. Half that error would make the files 27 to 40 percent larger |
+| The line that notices a file changing while it is read has no test. It is the one planted mistake that went unnoticed after the fixes | Security, QA | It would need two programs racing each other |
+| The tornado build also prints an error without its cause | Security | Outside this change. Nothing wrong is published |
+| The tests have two stand-ins for the map library | Architect | The second models the order of drawing, script loading and map events, which the first does not |
+| A roads note that comes back with the same words is not read out again | Map builder | The note stays visible beside the box |
+| The count of 171 short roads left out is not fixed in a test | Rules reviewer | Every build prints it |
+| When a state's roads could not be loaded, the note still says to zoom in for more roads, beside the failure message | Designer, QA | Found in the last check. The failure message is shown and says how to try again |
+| At the zoom where Arkansas opens, interstates are faint under 1,694 paths | Map builder, designer | The key and the note show that the box did something and say to zoom in. From zoom 8.5 the roads are clear |
+
+### Never tested
+
+- CodeQL had not run on this change when it was reviewed. It runs only on GitHub, after publishing.
+- A real download of the Census archives by the build. The files were built from copies downloaded on December 25, 2026.
+- A real phone or touch screen, Firefox and Safari, and a screen reader.
+- The designer did not look at the pages for Tennessee, Missouri and Mississippi.
+
+### What kept the gaps small
+
+1. **The format first.** Both builders worked against one tested file format, so the two halves fitted the first time they were joined.
+2. **One finished version, one review.** Five reviewers saw the same version at the same time. Nothing changed under them while they worked.
+3. **Every new test was proved.** The builders broke the code on purpose about 200 times, and QA 120 times, to see each test fail.
+4. **Look at the page, not only at the number.** The road color met its contrast figure while the drawn roads could not be seen. A thin line has to be measured as it is drawn.
+5. **Ask before changing a test, once for each test.** Two tests held the same rule, and the owner was asked about both.
