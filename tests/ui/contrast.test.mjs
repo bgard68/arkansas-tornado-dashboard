@@ -137,4 +137,21 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     for (const land of ['--map-land', '--map-dim-land', '--map-outside']) assert.ok(contrast(highlight, colors.get(land)) >= 7, land);
     assert.ok(contrast(highlight, colors.get('--map-border')) >= 3);
   });
+
+  test(`${theme}: a place name has a soft halo and no outline, and reads on that halo`, () => {
+    const names = readFileSync(new URL('../../assets/css/map.css', import.meta.url), 'utf8');
+    const start = '\n.map-label span {\n';
+    const from = names.indexOf(start);
+    assert.notEqual(from, -1, 'the rule for a name');
+    const look = names.slice(from, names.indexOf('}', from));
+    assert.doesNotMatch(look, /text-stroke|paint-order/, 'an outline fills the gaps in small letters and smears the name');
+    const halo = [...look.matchAll(/\n {4}(-?\d+(?:px)?) (-?\d+(?:px)?) (\d+px) var\((--[\w-]+)\)[,;]/g)];
+    assert.equal(halo.length, 6, 'six layers, from tight to wide');
+    assert.deepEqual([...new Set(halo.map(([, , , , color]) => color))], ['--map-name-halo'], 'every layer in the one halo color');
+    assert.ok(halo.every(([, , , blur]) => parseInt(blur, 10) <= 6), 'a halo, not a glow that hides the paths around the name');
+    for (const ink of ['--ink', '--ink-2', '--accent']) {
+      const seen = contrast(colors.get(ink), colors.get('--map-name-halo'));
+      assert.ok(seen >= 4.5, `${ink} on the halo is ${seen.toFixed(2)}`);
+    }
+  });
 }
