@@ -33,18 +33,23 @@ The page opens with Arkansas. The **State** menu at the top switches to another 
 
 **Arkansas had the closest review.** Its records got the most checking by hand, and its city hits were compared with the written accounts where there are any. The other states follow the same rules, but their city hits rest on the drawn paths and were not checked against written accounts.
 
+## What the page opens with
+
+- **The last three years.** The map, figures and lists start with 2024 to 2026. Choose an earlier year in the **From** menu to see more, back to 1977. **Reset** returns to the last three years.
+- **The look of a printed atlas.** Cities are dots, state capitals are stars, and the names of the surrounding states stand around the map. The **Colors** menu has two themes: Light, which the page starts with, and Dark. Your browser remembers which one you chose, and nothing is sent anywhere.
+
 ## Roads on the map
 
-Two boxes under the map add roads. Both are off at first, and neither choice is remembered.
+Two boxes under the map add roads. Roads is ticked at first and Street map is not. Neither choice is remembered.
 
 ### The Roads box
 
-Tick **Roads** to draw interstates, U.S. highways, state highways and other main roads as thin gray lines under the tornado paths. These roads come from files that are part of this site.
+**Roads** draws interstates, U.S. highways, state highways and other main roads as thin lines under the tornado paths. They are gray, except that the light theme has orange interstates. Untick the box to hide them. These roads come from files that are part of this site.
 
-- Interstates show from zoom 7 and the other roads from zoom 8.5. From zoom 11 a note says that tornado paths are approximate and must not be read to the street. Closer than zoom 13 all roads are hidden. A note beside the box says when to zoom in or out.
+- Interstates show from zoom 4, U.S. highways from zoom 6.5 and the other roads from zoom 8.5. From zoom 11 a note says that tornado paths are approximate and must not be read to the street. Closer than zoom 13 all roads are hidden. A note beside the box says when to zoom in or out.
 - Route numbers show on signs: a blue shield with a red top for an interstate, a white shield for a U.S. highway and a white oval for a state highway. State highway numbers show from zoom 10. A sign never covers a place name or the selected path, so not every stretch has one.
 - Only a plain numbered route gets a sign. Business, bypass and lettered routes such as US 71B or I-35E get none, and neither does a stretch that two routes share. [The data notes](docs/DATA.md#roads) say how the numbers were checked and what is left out.
-- A state's roads file, 165 to 479 KB, is loaded only when the box is ticked and that state is in view.
+- A state's roads file, 165 to 479 KB, is loaded only while the box is ticked and that state is in view. The page for all states loads all seven.
 - Small local roads are not included. For the seven states their Census source files were about 765 MB zipped when measured once, on December 25, 2026. Main county roads that the Census Bureau lists as secondary roads are included as "other main road".
 - Roads have no names on the map, and cannot be chosen.
 

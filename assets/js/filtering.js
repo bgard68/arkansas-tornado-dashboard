@@ -14,6 +14,7 @@
   // 'limits' = the tornado is listed for the city; a number = miles from the city center.
   const CITY_SCOPES = ['limits', 5, 10, 25];
 
+  /** Every tornado there is. */
   const defaultFilters = (window) => ({
     place: null,
     cityScope: 'limits',
@@ -23,8 +24,15 @@
     period: 'all', // 'all', a season id, or a month number as text
   });
 
+  const OPENING_YEARS = 3;
+  /** What the page opens with, and Reset goes back to: the last years only, so single paths can be made out. */
+  const openingFilters = (window) => ({
+    ...defaultFilters(window), fromYear: Math.max(window.startYear, window.endYear - OPENING_YEARS + 1),
+  });
+
+  /** Whether Reset would change anything. */
   function hasActiveFilters(filters, window) {
-    const defaults = defaultFilters(window);
+    const defaults = openingFilters(window);
     // The distance choice only matters while a city is chosen, so it does not count alone.
     return ['place', 'fromYear', 'toYear', 'minEf', 'period'].some((key) => filters[key] !== defaults[key]);
   }
@@ -51,5 +59,5 @@
       && (filters.place === null || hitsPlace(t, filters.place, filters.cityScope, index)));
   }
 
-  Object.assign(Core, { SEASONS, CITY_SCOPES, defaultFilters, hasActiveFilters, filterTornadoes });
+  Object.assign(Core, { SEASONS, CITY_SCOPES, defaultFilters, openingFilters, hasActiveFilters, filterTornadoes });
 })();

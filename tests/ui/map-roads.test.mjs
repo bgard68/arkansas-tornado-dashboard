@@ -6,16 +6,16 @@ import { openPage } from './helpers/fake-map.mjs';
 import { elementsIn } from './helpers/fake-dom.mjs';
 import { SCRIPT_URL, sampleData } from './helpers/load-core.mjs';
 import {
-  BARE_BAR, CAUTION, Core, HIDDEN, ONLY_INTERSTATES, SHORT, createRoadsPage, failureText, isRoad, palette, roadKind, roadsFile,
+  BARE_BAR, CAUTION, Core, HIDDEN, ONLY_HIGHWAYS, ONLY_INTERSTATES, SHORT, createRoadsPage, failureText, isRoad, palette, roadKind, roadsFile,
 } from './helpers/roads-sample.mjs';
 import { sampleFor } from './helpers/state-sample.mjs';
 
 const ARKANSAS = [33, -94, 36, -92]; // a view with every county of the sample in it
 const FAILED = failureText('Arkansas');
-const WHOLE_KEY = ['Interstates and U.S. highways', 'State highways and other main roads'];
+const WHOLE_KEY = ['Interstates', 'U.S. highways', 'State highways and other main roads'];
 
 /** The page that an address ending in `search` opens, as app.js starts it. */
-function visit(search = '', { zoom = 7.2, view = ARKANSAS } = {}) {
+function visit(search = '', { zoom = 6.2, view = ARKANSAS } = {}) {
   globalThis.location = { search }; // for any code that would look there
   const code = Core.stateFromQuery(search);
   Core.showState(code);
@@ -65,12 +65,13 @@ test('the file never comes from the address of the page', () => {
   }
 });
 
-test('a sound file is drawn as one layer for each kind of road, in the roads color', () => {
+test('a sound file is drawn as one layer for each kind of road, in the color of interstates or of the rest', () => {
   const visited = visitWithRoads({ zoom: 9 });
   const { roads, note, key, said } = visited;
   assert.deepEqual(kindsShown(visited), [1, 2, 3, 4]);
-  for (const { options, points } of roads()) {
-    assert.equal(options.color, 'road gray');
+  for (const road of roads()) {
+    const { options, points } = road;
+    assert.equal(options.color, roadKind(road) === 1 ? 'interstate color' : 'road gray');
     assert.equal(options.opacity, 1);
     for (const line of points) assert.deepEqual(line, Core.decodeRoadLine(SHORT), 'only what readRoads() gave');
   }
@@ -85,13 +86,14 @@ test('each kind of road shows from its zoom on, up to the zoom of a town search,
   const { page, note, key, said } = visited;
   const far = [[], 'Zoom in to see roads.', []];
   const interstates = [[1], ONLY_INTERSTATES, ['Interstates']];
+  const highways = [[1, 2], ONLY_HIGHWAYS, ['Interstates', 'U.S. highways']];
   const all = [[1, 2, 3, 4], '', WHOLE_KEY];
   const allWithCaution = [[1, 2, 3, 4], CAUTION, WHOLE_KEY];
   const tooClose = [[], HIDDEN, []];
   const expected = [
-    [6.9, far], [69 * 0.1, far], [7, interstates], [70 * 0.1, interstates], [8.4, interstates], [8.5, all], [10.9, all],
+    [3.9, far], [39 * 0.1, far], [4, interstates], [6.4, interstates], [64 * 0.1, interstates], [6.5, highways], [65 * 0.1, highways], [8.4, highways], [8.5, all], [10.9, all],
     [11, allWithCaution], [110 * 0.1, allWithCaution], [13, allWithCaution], [130 * 0.1, allWithCaution],
-    [13.1, tooClose], [131 * 0.1, tooClose], [14, tooClose], [9, all], [5, far],
+    [13.1, tooClose], [131 * 0.1, tooClose], [14, tooClose], [9, all], [3, far],
   ];
   for (const [zoom, [kinds, text, entries]] of expected) {
     page.moveTo(zoom);
@@ -100,7 +102,7 @@ test('each kind of road shows from its zoom on, up to the zoom of a town search,
     assert.deepEqual(key(), entries, `zoom ${zoom}`);
   }
   assert.equal(page.scripts.length, 1, 'the file is loaded once, however often the map moves');
-  assert.deepEqual(said, ['Loading roads for Arkansas.', ONLY_INTERSTATES, 'Zoom in to see roads.', ONLY_INTERSTATES, CAUTION, HIDDEN, 'Zoom in to see roads.'],
+  assert.deepEqual(said, ['Loading roads for Arkansas.', ONLY_INTERSTATES, 'Zoom in to see roads.', ONLY_INTERSTATES, ONLY_HIGHWAYS, CAUTION, HIDDEN, 'Zoom in to see roads.'],
     'each note is read out when it comes, and not again while it stays');
 });
 
@@ -117,18 +119,18 @@ test('a chosen town is framed no closer than the roads go: they are still there,
 });
 
 test('nothing is loaded while the zoom shows no road', () => {
-  for (const zoom of [5.7, 6.9, 13.1]) {
+  for (const zoom of [3, 3.9, 13.1]) {
     const { page, tick, note } = visit('', { zoom });
     tick();
     assert.deepEqual(page.scripts, [], `zoom ${zoom}`);
-    assert.match(note(), zoom < 7 ? /^Zoom in/ : /^Roads are hidden this close/);
+    assert.match(note(), zoom < 4 ? /^Zoom in/ : /^Roads are hidden this close/);
     page.moveTo(8.5);
     assert.equal(page.scripts.length, 1);
     assert.equal(note(), 'Loading roads for Arkansas.');
   }
 });
 
-test('roads lie above every area and below the paths, with the interstates on top of the other roads', () => {
+test('roads lie above every area and below the paths, with the interstates on top of the other roads, and the state border is on top of all', () => {
   const visited = visitWithRoads({ zoom: 7.5 });
   const { page, show, dashboardMap } = visited;
   const order = () => page.drawOrder.map((layer) => (isRoad(layer) ? `road ${roadKind(layer)}` : layer.kind));
@@ -136,10 +138,10 @@ test('roads lie above every area and below the paths, with the interstates on to
     const kinds = order();
     const areas = kinds.filter((kind) => kind === 'area');
     assert.ok(areas.length >= 3);
-    assert.deepEqual(kinds, [...areas, ...roadsShown.map((kind) => `road ${kind}`), 'path'], why);
+    assert.deepEqual(kinds, [...areas, ...roadsShown.map((kind) => `road ${kind}`), 'path', 'line'], why); // the line is the border of the state
   };
-  assertOrder([1], 'when the roads arrive');
-  page.moveTo(8.5); // city outlines are added here, and three more kinds of road
+  assertOrder([2, 1], 'when the roads arrive');
+  page.moveTo(8.5); // city outlines are added here, and two more kinds of road
   assert.ok(page.drawOrder.some(({ item }) => item?.type === 'city'));
   assertOrder([4, 3, 2, 1], 'with cities');
   const scope = Core.createScopes(sampleData())(Core.shownState());
@@ -214,7 +216,7 @@ test('a missing file is said once, the map stays as it was, and using the box ag
   tick();
   fail(page.scripts[0]);
   page.moveTo(9.5);
-  page.moveTo(6);
+  page.moveTo(3);
   assert.equal(note(), `${FAILED} Zoom in to see roads.`);
   page.moveTo(9);
   assert.equal(note(), FAILED);
@@ -270,13 +272,14 @@ test('other colors repaint the roads, on the map or not', () => {
   const visited = visitWithRoads({ zoom: 9 });
   const { page, dashboardMap, roads } = visited;
   const layers = roads();
-  page.moveTo(7.5); // only the interstates stay on the map
-  palette.road = 'other gray';
+  const colors = () => layers.map((road) => [roadKind(road), road.options.color]).sort();
+  page.moveTo(6); // only the interstates stay on the map
+  Object.assign(palette, { road: 'other gray', interstate: 'other color' });
   dashboardMap.restyle();
-  palette.road = 'road gray';
-  assert.deepEqual(layers.map(({ options }) => options.color), ['other gray', 'other gray', 'other gray', 'other gray']);
+  Object.assign(palette, { road: 'road gray', interstate: 'interstate color' });
+  assert.deepEqual(colors(), [[1, 'other color'], [2, 'other gray'], [3, 'other gray'], [4, 'other gray']]);
   dashboardMap.restyle();
-  assert.deepEqual(layers.map(({ options }) => options.color), ['road gray', 'road gray', 'road gray', 'road gray']);
+  assert.deepEqual(colors(), [[1, 'interstate color'], [2, 'road gray'], [3, 'road gray'], [4, 'road gray']]);
 });
 
 test('a failure in the roads code costs the roads and not the map: it is said by the box, and the lines come off', (t) => {

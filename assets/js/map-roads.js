@@ -1,6 +1,6 @@
-// Roads on the map, to find one's way: thin gray lines above the land and below the paths.
-// They take no click and no hover. Nothing is loaded until the reader switches them on, and then
-// only for the states in view. They share the paths' canvas: a canvas of their own would lie
+// Roads on the map, to find one's way: thin lines above the land and below the paths.
+// They take no click and no hover. Nothing is loaded while they are off, and then only for the
+// states in view. They share the paths' canvas: a canvas of their own would lie
 // above or below all of it, never between the land and the paths.
 (() => {
   'use strict';
@@ -33,7 +33,7 @@
       .filter(({ id }) => Core.stateOfPlace(id) === state).map(({ polygons }) => Core.boundingBox(polygons))]));
     const isInView = (state, view) => countyBoxes.get(state).some((box) => meets(box, view));
 
-    const look = (kind) => ({ color: getPalette().road, weight: Core.roadWidth(kind.major, tier) });
+    const look = (kind) => ({ color: Core.isInterstate(kind) ? getPalette().interstate : getPalette().road, weight: Core.roadWidth(kind.major, tier) });
     const everyLayer = () => [...drawn.values()].flat();
 
     /** One layer for all lines of a kind: thousands of single lines would slow every redraw. */

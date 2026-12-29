@@ -21,7 +21,7 @@ function viewOf(...codes) {
 const pathOf = (code) => `assets/data/roads-${code.toLowerCase()}.js`;
 
 /** The page with all states at an address ending in `search`, as app.js starts it. */
-function visit(search = '?state=ALL', { zoom = 5.2, view = viewOf('AR', 'TX') } = {}) {
+function visit(search = '?state=ALL', { zoom = 3.9, view = viewOf('AR', 'TX') } = {}) {
   globalThis.location = { search }; // for any code that would look there
   Core.showState(Core.stateFromQuery(search));
   assert.equal(Core.shownState(), Core.ALL_STATES);
@@ -50,21 +50,32 @@ const arriveIn = (visited, ...codes) => {
   reading = null;
 };
 
-test('at the zoom the page starts with, ticking the box loads no file at all', () => {
+test('further out than any road is drawn, ticking the box loads no file at all', () => {
   const { page, tick, note, said } = visit();
   tick();
   assert.deepEqual(page.scripts, []);
   assert.equal(note(), 'Zoom in to see roads.');
   assert.deepEqual(said, [note()]);
-  page.moveTo(6.9, viewOf('AR', 'TX'));
+  page.moveTo(3, viewOf('AR', 'TX'));
   assert.deepEqual(page.scripts, []);
+});
+
+test('at the zoom the page starts with, every state brings its interstates and no other road', () => {
+  const everyState = Core.STATES.map(({ code }) => code);
+  const visited = visit('?state=ALL', { zoom: 4.8, view: viewOf(...everyState) });
+  const { page, tick, paths, shown, key, note } = visited;
+  tick();
+  assert.deepEqual(paths(), everyState.map(pathOf), 'each file once');
+  arriveIn(visited, ...everyState);
+  assert.deepEqual(shown(), [...everyState].sort());
+  assert.deepEqual([page.drawOrder.filter(isRoad).length, key(), note()], [everyState.length, ['Interstates'], ONLY_INTERSTATES]);
 });
 
 test('only the states in view are loaded, and each of them once', () => {
   const visited = visit();
   const { page, tick, paths, shown, note } = visited;
   tick();
-  page.moveTo(7.5, viewOf('LA', 'MS'));
+  page.moveTo(6.2, viewOf('LA', 'MS'));
   assert.deepEqual(paths(), [pathOf('LA'), pathOf('MS')]);
   assert.equal(note(), 'Loading roads for Louisiana and Mississippi.');
   arriveIn(visited, 'LA');
@@ -72,7 +83,7 @@ test('only the states in view are loaded, and each of them once', () => {
   arriveIn(visited, 'MS');
   assert.deepEqual([shown(), note()], [['LA', 'MS'], ONLY_INTERSTATES]);
 
-  page.moveTo(7.5, viewOf('TX'));
+  page.moveTo(6.2, viewOf('TX'));
   assert.deepEqual(paths(), [pathOf('LA'), pathOf('MS'), pathOf('TX')]);
   assert.deepEqual(shown(), [], 'roads of states out of view are off the map');
   arriveIn(visited, 'TX');
@@ -100,7 +111,7 @@ test('the note names only the states the map is asking for, not one still loadin
   assert.deepEqual([note(), shown(), key()], ['Loading roads for Texas.', [], []]);
   arriveIn(visited, 'TX');
   assert.deepEqual([note(), shown()], ['', ['TX']]);
-  assert.deepEqual(key(), ['Interstates and U.S. highways', 'State highways and other main roads']);
+  assert.deepEqual(key(), ['Interstates', 'U.S. highways', 'State highways and other main roads']);
 });
 
 test('a file that arrives after its state left the view is kept but not drawn', () => {
@@ -185,7 +196,7 @@ test('a state whose file is missing is named, the others are drawn, and the name
   assert.deepEqual(shown(), ['TN']);
   // One state is named. More are counted: the line has to stay short, see road-look.js.
   assert.equal(note(), failed('2 states'));
-  assert.deepEqual(key(), ['Interstates and U.S. highways', 'State highways and other main roads'], 'the roads of Tennessee are there');
+  assert.deepEqual(key(), ['Interstates', 'U.S. highways', 'State highways and other main roads'], 'the roads of Tennessee are there');
   assert.deepEqual(said, ['Loading roads for Oklahoma, Tennessee and Texas.', `${failed('Oklahoma')} Loading roads for Tennessee and Texas.`, `${failed('2 states')} Loading roads for Tennessee.`]);
   assert.equal(warn.mock.callCount(), 2);
 

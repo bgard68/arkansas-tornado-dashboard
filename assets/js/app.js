@@ -7,7 +7,8 @@
   const byId = (id) => document.getElementById(id);
   const guard = (name, id, create, onFailure) => UI.guardPanel(name, byId(id), () => create(byId(id)), onFailure);
 
-  // The menu in the page header also has to work when the data does not.
+  // The two menus in the page header also have to work when the data does not.
+  const startColors = (onChange) => guard('The color choice', 'theme-field', () => UI.initTheme(byId('theme'), onChange));
   // Choosing a state opens its page. Once all states are on this one, start() puts it in focus here.
   let goToState = (code) => { location.search = Core.queryForState(code); };
   const startStatePicker = () => guard('The state choice', 'state-field', () => UI.initStatePicker({
@@ -16,6 +17,7 @@
 
   function showDataError({ file, total, problems }) {
     showLoading(false);
+    startColors(() => {}); // nothing is drawn on a canvas here, so nothing needs redrawing
     byId('dashboard').hidden = true;
     byId('data-error').hidden = false;
     byId('data-error-file').textContent = file;
@@ -40,12 +42,12 @@
     const dataWindow = data.window; // the same in every state's file
     const openScope = Core.createScopes(data, files);
     let scope = openScope(Core.shownState());
-    const state = { filters: Core.defaultFilters(dataWindow), shown: data.tornadoes, selected: null, showWarned: false };
+    const state = { filters: Core.openingFilters(dataWindow), shown: data.tornadoes, selected: null, showWarned: false };
 
     // What the reader can do. Everything below only calls setState or moves the view.
     const setFilters = (patch) => setState({ filters: { ...state.filters, ...patch } });
     function resetFilters() {
-      setFilters(Core.defaultFilters(dataWindow));
+      setFilters(Core.openingFilters(dataWindow));
       withMap((map) => map.showWholeState());
     }
     const selectPlace = (place) => setFilters({ place, cityScope: 'limits' });
@@ -75,6 +77,7 @@
     }
     function chooseTornadoFromList(tornado) {
       if (!state.shown.includes(tornado)) resetFilters();
+      if (!state.shown.includes(tornado)) setFilters(Core.defaultFilters(dataWindow)); // older than the page opens with
       withMap((map) => map.zoomToTornado(tornado));
       chooseTornado(tornado);
     }
@@ -226,7 +229,9 @@
     const withSearch = guard('The place search', 'place-field', () => UI.initPlaceSearch({
       input: byId('place-input'), list: byId('place-list'), search: (text) => Core.searchPlaces(scope.index, text), onSelectPlace: selectPlace,
     }));
+    startColors(() => withMap((map) => map.restyle()));
     focus?.show(Core.focusFromQuery(location.search));
+    withRoads((control) => control.turnOn()); // last, so roads are only loaded for what the page has come to show
   }
 
   function showLoading(on) {

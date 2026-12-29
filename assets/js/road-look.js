@@ -6,8 +6,8 @@
 
   // Width in pixels by the zoom tier of path-width.js: [interstate or U.S. highway, other road].
   // Always thinner than the thinnest tornado path of that tier, so a road is never taken for a
-  // path. The first tier draws no road: roads start closer in.
-  const WIDTHS = [[0.5, 0.25], [1.2, 0.75], [1.75, 1], [2.5, 1.25]];
+  // path. A small screen opens in the first tier, so its main roads are as wide as that allows.
+  const WIDTHS = [[0.7, 0.25], [1.2, 0.75], [1.75, 1], [2.5, 1.25]];
   const DEFAULT_TIER = 1;
   const THINNEST_SAMPLE = 1; // pixels: a thinner piece of road in the key cannot be seen
   // More states than this are counted, not named, so that a note stays one line beside the map:
@@ -29,6 +29,7 @@
   const roadClassesAt = (zoom) => (roadsRange(zoom) === 'shown'
     ? Core.ROAD_CLASSES.filter(({ fromZoom }) => steady(zoom) >= fromZoom) : []);
 
+  const isInterstate = ({ id }) => id === 1;
   const roadWidth = (major, tier = DEFAULT_TIER) => WIDTHS[tier][major ? 0 : 1];
 
   const listed = (names) => (names.length < 3
@@ -45,13 +46,19 @@
   }
 
   /**
-   * The key beside the switch: one entry for each width among `kinds`, the kinds on the map now.
-   * Each is { text, height }, the height of its sample in pixels.
+   * The key beside the switch: one entry for each look among `kinds`, the kinds on the map now.
+   * Interstates have a color of their own, the rest differ by width. Each is { text, height,
+   * interstate }, the height of its sample in pixels.
    */
   function roadsKey(kinds, tier) {
-    return [true, false].map((major) => ({ major, drawn: kinds.filter((kind) => kind.major === major) }))
-      .filter(({ drawn }) => drawn.length > 0)
-      .map(({ major, drawn }) => ({ text: roadNames(drawn), height: Math.max(THINNEST_SAMPLE, roadWidth(major, tier)) }));
+    const looks = [
+      { major: true, interstate: true, drawn: kinds.filter(isInterstate) },
+      { major: true, interstate: false, drawn: kinds.filter((kind) => kind.major && !isInterstate(kind)) },
+      { major: false, interstate: false, drawn: kinds.filter((kind) => !kind.major) },
+    ];
+    return looks.filter(({ drawn }) => drawn.length > 0).map(({ major, interstate, drawn }) => ({
+      text: roadNames(drawn), height: Math.max(THINNEST_SAMPLE, roadWidth(major, tier)), interstate,
+    }));
   }
 
   function hintFor(zoom, loading) {
@@ -96,5 +103,5 @@
     };
   }
 
-  Object.assign(Core, { steadyZoom: steady, roadsRange, roadClassesAt, roadWidth, roadsKey, roadsNotes, streetMapNotes });
+  Object.assign(Core, { steadyZoom: steady, roadsRange, roadClassesAt, isInterstate, roadWidth, roadsKey, roadsNotes, streetMapNotes });
 })();

@@ -87,7 +87,7 @@ Object.assign(UI, {
   initTheme() {},
   createRailOrder: () => ({ update() {} }),
   createMap(given) {
-    return { update(view) { page.map = { given, view }; }, restyle() {}, showWholeState() {}, zoomToTornado() {} };
+    return { update(view) { page.map = { given, view }; }, restyle() {}, showWholeState() {}, zoomToTornado() {}, showRoads(on) { page.roadsAsked.push([on, page.map.view.scope.state.code]); } };
   },
   // Shows every row, where the real one shows a page of them.
   createSortableTable({ caption, columns, emptyText, onActivate }) {
@@ -108,10 +108,12 @@ Object.assign(UI, {
   },
 });
 
+const countOf = ({ length }) => (length === 1 ? '1 tornado' : `${length} tornadoes`);
+
 let visit = 0;
 async function openPage(search) {
   page = {
-    search, elements: new Map(), visited: [], left: [], root: { dataset: {} }, title: html.match(/<title>([^<]*)</)[1],
+    search, elements: new Map(), visited: [], roadsAsked: [], left: [], root: { dataset: {} }, title: html.match(/<title>([^<]*)</)[1],
     marked: [...html.matchAll(MARKED)].map(([, , attributes, kind, value, text]) => ({
       kind, textContent: text, hidden: /\shidden\b/.test(attributes), dataset: { stateName: value, areaWord: value },
     })),
@@ -171,6 +173,8 @@ test('every state in focus says and draws exactly what its own page does', async
 
 test('the figures are those of the state, not those of the joined tornadoes', async () => {
   await openPage('?state=ALL');
+  getElementById('from-year').value = '1977'; // the page opens on the last three years, and this one is older
+  getElementById('from-year').listeners.get('change')();
   choose('TX');
   const list = getElementById('tornado-list').children[0].rows;
   assert.deepEqual(list.find(({ id }) => id === 'crossing').tx, share(12, 5));
@@ -215,7 +219,7 @@ test('the bar names the state, and its button, Escape and the menu lead back', a
     assert.equal(bar.hidden, false);
     assert.match(bar.textContent, /^Showing Texas only/);
     assert.equal(getElementById('state').value, 'TX');
-    assert.equal(said(), `Showing Texas only. ${page.map.view.tornadoes.length} tornadoes.`);
+    assert.equal(said(), `Showing Texas only. ${countOf(page.map.view.tornadoes)}.`);
     leave();
     assert.equal(bar.hidden, true);
     assert.equal(getElementById('state').value, 'ALL');
@@ -347,18 +351,25 @@ test('changing the state many times adds no listener to the page', async () => {
   assert.deepEqual(count(), before);
 });
 
+test('an address with a state in focus asks for roads once, when the state is already shown: the others are never loaded', async () => {
+  await openPage('?state=ALL&focus=TX');
+  assert.deepEqual(page.roadsAsked, [[true, 'TX']]);
+  await openPage('?state=ALL');
+  assert.deepEqual(page.roadsAsked, [[true, 'ALL']]);
+});
+
 test('the Roads box is not built again when the state changes, so it stays as the reader left it', async () => {
   await openPage('?state=ALL');
   const box = () => elementsIn(getElementById('roads')).find(({ tagName }) => tagName === 'input');
   const first = box();
-  assert.equal(first.checked, false);
-  first.checked = true;
+  assert.equal(first.checked, true);
+  first.checked = false;
   choose('TX');
   choose('LA');
   goBackTo('?state=ALL');
   goBackTo('?state=ALL&focus=TX');
   assert.equal(box(), first);
-  assert.equal(first.checked, true);
+  assert.equal(first.checked, false);
 });
 
 test('with roads on, a change of state reads out the state and what the roads say: neither is lost', async () => {
@@ -377,7 +388,7 @@ test('with roads on, a change of state reads out the state and what the roads sa
   const roads = (rest) => ({ on: true, zoom: 8.6, kinds: [], loading: [], failed: [], ...rest });
   whileUpdating = ({ onRoadsStatus }) => onRoadsStatus(roads({ loading: ['Louisiana'] }));
   choose('LA');
-  const showing = `Showing Louisiana only. ${page.map.view.tornadoes.length} tornadoes.`;
+  const showing = `Showing Louisiana only. ${countOf(page.map.view.tornadoes)}.`;
   assert.deepEqual([said(), roadsSaid()], [showing, 'Loading roads for Louisiana.']);
   whileUpdating = null;
   // Later the roads speak alone, and then the page: each leaves what the other said.

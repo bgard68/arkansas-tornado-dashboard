@@ -21,6 +21,8 @@
   --map-city-border: #4a5a80;
   --map-name-halo: #0a0e17;
   --map-road: #616161; /* a gray with no color in it, much dimmer than a path of unknown rating */
+  --map-interstate: #616161; /* as the other roads: orange here is a tornado path */
+  --map-state-name: #7f8fb3;
   --ef-unknown: #8b93a3;
   --ef-0: #cc5210;
   --ef-1: #df6826;
@@ -45,6 +47,45 @@
   --control-height: 36px;
   --control-text: 14px;
   --floating-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+
+/* The light theme, after a printed road atlas: soft green land on cream, never plain white.
+   Interstates are orange here, so the tornado paths are purple. */
+:root[data-theme="light"] {
+  color-scheme: only light;
+  --page: #e4decf;
+  --surface: #efeadc;
+  --raised: #e6dfcd;
+  --edge: #cbc3ae;
+  --control-border: #7d745f;
+  --ink: #1c1a15;
+  --ink-2: #4d4738;
+  --accent: #0b5394;
+  --accent-soft: #d5dfe6;
+  --map-outside: #e8e3d6;
+  --map-land: #e6eab6;
+  --map-border: #bcc48c;
+  --map-state-line: #1c1a15;
+  --map-state-highlight: #000000;
+  --map-dim-land: #e8e3d6;
+  --map-dim-border: #cfc8b6;
+  --map-city: #d5dd9f;
+  --map-city-border: #98a266;
+  --map-name-halo: #f3f3d6;
+  --map-road: #858585;
+  --map-interstate: #e4622f;
+  --map-state-name: #6b6556;
+  --ef-unknown: #5d6068;
+  --ef-0: #9355ad;
+  --ef-1: #7f3c9e;
+  --ef-2: #6a258a;
+  --ef-3: #541073;
+  --ef-4: #3e0059;
+  --ef-5: #2a0040;
+  --warned: #00695c;
+  --series: #3f7d4e;
+  --error: #9c1c2e;
+  --sign-brightness: 1;
 }
 
 @media (pointer: coarse), (max-width: 599px) {

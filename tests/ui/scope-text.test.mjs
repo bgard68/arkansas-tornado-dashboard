@@ -33,10 +33,14 @@ test('rating and season or month are added when set', () => {
 });
 
 test('filters count as active only when they change the result', () => {
-  assert.equal(Core.hasActiveFilters(defaults, data.window), false);
-  assert.equal(Core.hasActiveFilters({ ...defaults, cityScope: 10 }, data.window), false);
+  const opening = Core.openingFilters(data.window);
+  assert.deepEqual(opening, { ...defaults, fromYear: 2024 }, 'the page opens on the last three years');
+  assert.equal(Core.openingFilters({ startYear: 2025, endYear: 2026 }).fromYear, 2025, 'never before the data starts');
+  assert.equal(Core.hasActiveFilters(opening, data.window), false);
+  assert.equal(Core.hasActiveFilters({ ...opening, cityScope: 10 }, data.window), false);
+  assert.equal(Core.hasActiveFilters(defaults, data.window), true, 'every year is a choice, and Reset undoes it');
   for (const patch of [{ place: city }, { fromYear: 1990 }, { toYear: 2000 }, { minEf: 0 }, { period: '4' }]) {
-    assert.equal(Core.hasActiveFilters({ ...defaults, ...patch }, data.window), true, JSON.stringify(patch));
+    assert.equal(Core.hasActiveFilters({ ...opening, ...patch }, data.window), true, JSON.stringify(patch));
   }
 });
 

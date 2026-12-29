@@ -95,14 +95,70 @@
   letter-spacing: 0.04em;
 }
 
+/* A city is a dot with its name on the right, a capital a star with a larger name. The sizes
+   and gaps are those of LOOKS in map-labels.js, which keeps the room for them. */
+.map-label.city span {
+  transform: translate(8px, -50%);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.map-label.capital span {
+  transform: translate(13px, -50%);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.map-label.city.left span {
+  transform: translate(calc(-100% - 8px), -50%);
+}
+
+.map-label.capital.left span {
+  transform: translate(calc(-100% - 13px), -50%);
+}
+
+.map-label .dot,
+.map-label .star {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: var(--ink);
+}
+
+.map-label .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--map-name-halo);
+}
+
+.map-label .dot.major {
+  width: 8px;
+  height: 8px;
+}
+
+.map-label .star {
+  width: 19px;
+  height: 19px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+/* States, set apart from places as an atlas does: spaced serif capitals. */
+.map-label.state span {
+  color: var(--map-state-name);
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+
 .map-label.chosen span {
   color: var(--accent);
 }
 
 /* A route number stands on a small road sign, on the road it names. The shape tells the kind of
    road: a shield for an interstate or a U.S. highway, an oval for a state highway. Simplified
-   shapes, drawn here and not copied from the official signs. A sign is dimmed a little,
-   because the paths must stay the brightest marks on the map. */
+   shapes, drawn here and not copied from the official signs. A sign is dimmed a little
+   on the dark map, where the paths must stay the brightest marks. */
 .route-sign {
   position: absolute;
   width: 0;
@@ -277,8 +333,9 @@
 .ef-5 { --sample: var(--ef-5); }
 
 .road-sample { --sample: var(--map-road); }
+.road-sample.interstate { --sample: var(--map-interstate); }
 
-/* The Roads switch, then the key to the gray lines and the notes. The switch comes first and
+/* The Roads switch, then the key to the lines and the notes. The switch comes first and
    the words start at its top, so words that come and go never move it. */
 .roads-bar {
   --switch-height: 28px;

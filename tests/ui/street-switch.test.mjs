@@ -220,7 +220,6 @@ test('nothing is asked of the street map before its box is ticked, whatever the 
   page.moveTo(9, ARKANSAS);
   visited.pageShown(false);
   if (boxes().length === 2) { // the page took the data file; otherwise it shows the file's problems and no map at all
-    visited.tickRoads();
     visited.finishRoads({ ...roadsFileWithNumbers('AR', NUMBERS), streetMap: true, tiles: ELSEWHERE });
     assert.deepEqual(boxes().map(({ checked }) => checked), [true, false]);
   }
@@ -231,8 +230,7 @@ test('nothing is asked of the street map before its box is ticked, whatever the 
   // With a sound file, the reader's own tick is the first and only thing that asks.
   globalThis.TORNADO_DATA = data;
   const plain = await openApp({ search, hash: '#street-map=on' });
-  assert.deepEqual([plain.boxes().map(({ checked }) => checked), plain.page.tiles], [[false, false], []]);
-  plain.tickRoads();
+  assert.deepEqual([plain.boxes().map(({ checked }) => checked), plain.page.tiles], [[true, false], []]);
   plain.finishRoads(roadsFileWithNumbers('AR', NUMBERS));
   assert.deepEqual(plain.page.tiles, []);
   plain.tickStreet();
@@ -245,7 +243,7 @@ test('nothing is asked of the street map before its box is ticked, whatever the 
 
 test('the choice is off at the start, also when the browser ticked the box again by itself', async () => {
   const { page, boxes, pageShown, pictures } = await openApp();
-  assert.deepEqual(boxes().map(({ checked }) => checked), [false, false]);
+  assert.deepEqual(boxes().map(({ checked }) => checked), [true, false]);
   boxes()[1].checked = true; // restored by the browser: no change is told
   pageShown(false);
   assert.deepEqual([boxes()[1].checked, page.tiles, pictures()], [false, [], []]);
@@ -394,7 +392,7 @@ test('when the bar fails at the very moment the box is ticked, the street map do
 test('on a page opened from a folder, or with no map, the Street map box is not offered', async (t) => {
   for (const protocol of ['file:', 'ftp:', 'HTTPS:', '', null, 'data:', 'blob:']) {
     const { page, bar, boxes } = await openApp({ protocol });
-    assert.deepEqual([boxes().map(({ attributes }) => attributes.get('id')), bar.textContent], [['roads-switch'], 'Roads'], String(protocol));
+    assert.deepEqual([boxes().map(({ attributes }) => attributes.get('id')), bar.textContent], [['roads-switch'], 'RoadsLoading roads for Arkansas.'], String(protocol));
     assert.equal(pageListeners.size, 0);
     assert.deepEqual(page.tiles, []);
   }

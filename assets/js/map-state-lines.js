@@ -1,4 +1,4 @@
-// The lines around the states, on the map that shows all of them. The one in focus stands out.
+// The line around the state the page shows, or around each when it shows all. The one in focus stands out.
 (() => {
   'use strict';
   const L = globalThis.L;
@@ -6,6 +6,7 @@
   const UI = (globalThis.TornadoUI ??= {});
 
   function createStateLines({ map, renderer, index, getPalette }) {
+    const states = Core.showsAllStates() ? Core.STATES : [Core.shownState()];
     let highlighted = null;
 
     function styleOf(state) {
@@ -14,7 +15,7 @@
       return state === highlighted ? { color: stateHighlight, weight: 4 } : { color: dimmed.stateLine, weight: 1.5 };
     }
 
-    const lines = new Map(Core.STATES.map((state) => {
+    const lines = new Map(states.map((state) => {
       const polygons = index.counties.filter(({ id }) => Core.stateOfPlace(id) === state).flatMap((county) => county.polygons);
       return [state, L.polyline(Core.outlineOf(polygons), { renderer, fill: false, interactive: false, ...styleOf(state) })];
     }));

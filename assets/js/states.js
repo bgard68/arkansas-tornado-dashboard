@@ -20,15 +20,15 @@
     oneListed: 'county, parish', OneListed: 'County, parish', ManyListed: 'Counties, parishes',
   };
 
-  /** `area` is what the state calls its counties; `example` is a place to look for, for the search box. */
+  /** `capital` is the Census id of its city; `area` is what the state calls its counties; `example` is a place to look for, for the search box. */
   const STATES = [
-    { code: 'AR', name: 'Arkansas', fips: '05', area: COUNTY, example: 'Clark County' },
-    { code: 'LA', name: 'Louisiana', fips: '22', area: PARISH, example: 'Caddo Parish' },
-    { code: 'MS', name: 'Mississippi', fips: '28', area: COUNTY, example: 'Hinds County' },
-    { code: 'MO', name: 'Missouri', fips: '29', area: COUNTY, example: 'Greene County' },
-    { code: 'OK', name: 'Oklahoma', fips: '40', area: COUNTY, example: 'Tulsa County' },
-    { code: 'TN', name: 'Tennessee', fips: '47', area: COUNTY, example: 'Davidson County' },
-    { code: 'TX', name: 'Texas', fips: '48', area: COUNTY, example: 'Dallas County' },
+    { code: 'AR', name: 'Arkansas', fips: '05', capital: '0541000', area: COUNTY, example: 'Clark County' },
+    { code: 'LA', name: 'Louisiana', fips: '22', capital: '2205000', area: PARISH, example: 'Caddo Parish' },
+    { code: 'MS', name: 'Mississippi', fips: '28', capital: '2836000', area: COUNTY, example: 'Hinds County' },
+    { code: 'MO', name: 'Missouri', fips: '29', capital: '2937000', area: COUNTY, example: 'Greene County' },
+    { code: 'OK', name: 'Oklahoma', fips: '40', capital: '4055000', area: COUNTY, example: 'Tulsa County' },
+    { code: 'TN', name: 'Tennessee', fips: '47', capital: '4752006', area: COUNTY, example: 'Davidson County' },
+    { code: 'TX', name: 'Texas', fips: '48', capital: '4805000', area: COUNTY, example: 'Dallas County' },
   ];
   /** Shown when no other state is asked for. Its data file is part of index.html. */
   const [HOME_STATE] = STATES;
@@ -92,11 +92,14 @@
   /** The state a county or city is in. Census ids start with the state's two digits. */
   const stateOfPlace = (id) => STATES.find(({ fips }) => id.startsWith(fips));
 
+  /** Whether a city, by its Census id, is the capital of its state. */
+  const isCapital = (id) => STATES.some(({ capital }) => capital === id);
+
   /** The field that holds a state's own part of a tornado that crossed its border: `ar`, `tx`, or `all`. */
   const shareKey = ({ code }) => code.toLowerCase();
 
   Object.assign(Core, {
     STATES, HOME_STATE, ALL_STATES, STATE_CHOICES, showState, shownState, showsAllStates, stateWord,
-    stateFromQuery, queryForState, focusFromQuery, queryForFocus, stateDataPath, stateOfData, stateOfPlace, shareKey,
+    stateFromQuery, queryForState, focusFromQuery, queryForFocus, stateDataPath, stateOfData, stateOfPlace, isCapital, shareKey,
   });
 })();

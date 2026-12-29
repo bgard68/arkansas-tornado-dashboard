@@ -225,6 +225,7 @@ Object.assign(globalThis, {
     tileLayer: fakeTiles,
     latLngBounds: (points) => ({ points, getCenter: () => points[0] }),
     latLng: (point) => point,
+    point: (x, y) => ({ x, y }),
     // Where a name was put, in the pixels of latLngToLayerPoint().
     DomUtil: { setPosition(node, point) { node.position = point; } },
   },

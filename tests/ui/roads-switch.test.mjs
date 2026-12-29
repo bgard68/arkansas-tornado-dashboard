@@ -1,5 +1,5 @@
-// The Roads switch as the reader meets it: a labelled box that starts unticked, the key to the
-// gray lines and the notes beside it, which are also read out, and the wiring in app.js.
+// The Roads switch as the reader meets it: a labelled box that the page ticks when it opens, the key to the
+// lines and the notes beside it, which are also read out, and the wiring in app.js.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -65,8 +65,8 @@ test('ticking and unticking tell the page, each time once', () => {
 test('the notes are shown as text and read out, once for each thing that is new', () => {
   const { control, failure, note, said } = makeControl();
   const shown = () => [failure.textContent, note.textContent];
-  control.show(status({ zoom: 6, kinds: [] }));
-  control.show(status({ zoom: 6, kinds: [] }));
+  control.show(status({ zoom: 3.9, kinds: [] }));
+  control.show(status({ zoom: 3.9, kinds: [] }));
   assert.deepEqual([shown(), said], [['', 'Zoom in to see roads.'], ['Zoom in to see roads.']]);
   control.show(status({ kinds: [], loading: ['Texas'] }));
   control.show(status({ kinds: [], failed: ['Texas'] }));
@@ -106,21 +106,21 @@ test('the key beside the box names the roads that are on the map now, and goes w
   const { control, key } = makeControl();
   const entries = () => key.children.map((entry) => entry.textContent);
   const samples = () => key.children.map((entry) => entry.children[0]);
-  control.show(status({ zoom: 5.7, kinds: [] }));
+  control.show(status({ zoom: 3.9, kinds: [] }));
   assert.deepEqual([key.hidden, entries()], [true, []], 'ticked, but no road is drawn this far out');
   control.show(status({ zoom: 7.2, kinds: [kind(1)] }));
   assert.deepEqual([key.hidden, entries()], [false, ['Interstates']]);
   assert.deepEqual(samples().map(({ style }) => style.height), ['1.2px']);
   control.show(status());
-  assert.deepEqual(entries(), ['Interstates and U.S. highways', 'State highways and other main roads']);
-  assert.deepEqual(samples().map(({ style }) => style.height), ['1.75px', '1px']);
-  for (const sample of samples()) {
-    assert.equal(sample.attributes.get('class'), 'sample road-sample');
+  assert.deepEqual(entries(), ['Interstates', 'U.S. highways', 'State highways and other main roads']);
+  assert.deepEqual(samples().map(({ style }) => style.height), ['1.75px', '1.75px', '1px']);
+  for (const [at, sample] of samples().entries()) {
+    assert.equal(sample.attributes.get('class'), at === 0 ? 'sample road-sample interstate' : 'sample road-sample', 'an interstate has a color of its own');
     assert.equal(sample.attributes.get('aria-hidden'), 'true', 'the words beside it say what it is');
   }
   for (const entry of key.children) assert.deepEqual(elementsIn(entry).map(({ tagName }) => tagName), ['li', 'span']);
   control.show(status({ zoom: 12 }));
-  assert.deepEqual(samples().map(({ style }) => style.height), ['2.5px', '1.25px'], 'as thick as the map draws them now');
+  assert.deepEqual(samples().map(({ style }) => style.height), ['2.5px', '2.5px', '1.25px'], 'as thick as the map draws them now');
   control.show(status({ zoom: 13.5, kinds: [] }));
   assert.deepEqual([key.hidden, entries()], [true, []]);
   control.show(status());
@@ -166,10 +166,10 @@ function tickPageBox(on = true) {
 const announced = () => getElementById('announcement').textContent;
 const roadsSaid = () => getElementById('roads-announcement').textContent;
 
-test('on the page, nothing about roads happens until the box is ticked', async () => {
+test('the page opens with roads on: the box is ticked and the map told once', async () => {
   await openApp();
-  assert.equal(pageBox().checked, false);
-  assert.deepEqual(calls, []);
+  assert.equal(pageBox().checked, true);
+  assert.deepEqual(calls, ['map roads true']);
   assert.equal(getElementById('roads').textContent, 'Roads');
   assert.notEqual(getElementById('roads').hidden, true);
 });
@@ -177,17 +177,18 @@ test('on the page, nothing about roads happens until the box is ticked', async (
 test('the box switches the roads of the map, and the map answers to the words beside the box and to screen readers', async () => {
   await openApp();
   const opened = announced();
+  tickPageBox(false);
   tickPageBox();
-  assert.deepEqual(calls, ['map roads true']);
-  given.Map.onRoadsStatus(status({ zoom: 6, kinds: [] }));
+  assert.deepEqual(calls, ['map roads true', 'map roads false', 'map roads true']);
+  given.Map.onRoadsStatus(status({ zoom: 3.9, kinds: [] }));
   assert.equal(getElementById('roads').textContent, 'RoadsZoom in to see roads.');
   assert.equal(roadsSaid(), 'Zoom in to see roads.');
   assert.equal(announced(), opened, 'what the page said stays');
-  given.Map.onRoadsStatus(status({ zoom: 7.2, kinds: [kind(1)] }));
+  given.Map.onRoadsStatus(status({ zoom: 6.2, kinds: [kind(1)] }));
   assert.equal(getElementById('roads').textContent, 'RoadsInterstatesInterstates only at this zoom. Zoom in for more roads.');
   tickPageBox(false);
   given.Map.onRoadsStatus(status({ on: false, kinds: [] }));
-  assert.deepEqual(calls, ['map roads true', 'map roads false']);
+  assert.deepEqual(calls.slice(-2), ['map roads true', 'map roads false']);
   assert.equal(getElementById('roads').textContent, 'Roads');
   assert.doesNotMatch(getElementById('legend').textContent, /could not be shown/, 'the legend is not asked anything about roads');
 });
@@ -230,9 +231,14 @@ test('without the map the Roads box is not shown, from the start or once the map
   assert.equal(getElementById('roads').hidden, true, 'after a failure while the page updates');
 
   await openApp({ map: { showRoads() { throw new Error('the map broke'); } } });
-  tickPageBox();
-  assert.equal(getElementById('roads').hidden, true, 'after a failure at the tick itself: never a box that does nothing');
-  assert.equal(errors.mock.callCount(), 3);
+  assert.equal(getElementById('roads').hidden, true, 'after a failure as roads are switched on: never a box that does nothing');
+
+  let asked = 0;
+  await openApp({ map: { showRoads() { asked += 1; if (asked > 1) throw new Error('the map broke'); } } });
+  assert.notEqual(getElementById('roads').hidden, true);
+  tickPageBox(false);
+  assert.equal(getElementById('roads').hidden, true, 'after a failure when the reader uses the box');
+  assert.equal(errors.mock.callCount(), 4);
 });
 
 test('a failure in the roads shows in the Roads bar, and the map carries on', async (t) => {

@@ -26,9 +26,9 @@ test("the Census year of the roads is the same wherever it is written", () => {
 });
 
 test("the zoom levels in the README and the data notes are the ones the page uses", () => {
-  const [first, ...rest] = ROAD_CLASSES.map(({ fromZoom }) => fromZoom);
+  const [interstate, highway, ...rest] = ROAD_CLASSES.map(({ fromZoom }) => fromZoom);
   assert.deepEqual([...new Set(rest)].length, 1, "every other kind starts at one zoom level, as the README says");
-  assert.ok(readme.includes(`Interstates show from zoom ${first} and the other roads from zoom ${rest[0]}.`));
+  assert.ok(readme.includes(`Interstates show from zoom ${interstate}, U.S. highways from zoom ${highway} and the other roads from zoom ${rest[0]}.`));
   for (const [name, text] of [["README.md", readme], ["docs/DATA.md", notes]]) {
     assert.ok(text.includes(`From zoom ${ROADS_CAUTION_ZOOM} a note`), `${name} names the zoom of the caution`);
     assert.match(text, new RegExp(`[Cc]loser than zoom ${ROADS_MAX_ZOOM} (all )?roads are hidden`), `${name} names the closest zoom`);

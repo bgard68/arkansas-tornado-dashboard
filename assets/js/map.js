@@ -8,7 +8,7 @@
   const UI = (globalThis.TornadoUI ??= {});
 
   // Not animated: Leaflet ignores a move that starts while another is still animating.
-  const FIT = { padding: [12, 12], animate: false };
+  const FIT = { padding: [12, 14], animate: false }; // above and below, room for the name of a state
   // Closer than this the paths would look exact to the street. Only the street map goes closer.
   const MAX_ZOOM = 14;
 
@@ -66,9 +66,8 @@
     map.setMaxBounds(areas.stateBounds.pad(0.6));
     frame(areas.stateBounds);
     const paths = UI.createPathLayer({ map, renderer, tornadoes, getPalette, onChoose: onChooseTornado });
-    // One state needs no line around it: there is nothing beside it.
-    const stateLines = Core.showsAllStates() ? UI.createStateLines({ map, renderer, index, getPalette }) : null;
-    let roads = null; // made when the reader first switches roads on, see showRoads()
+    const stateLines = UI.createStateLines({ map, renderer, index, getPalette });
+    let roads = null; // made when roads are first switched on, see showRoads()
     let wantsRoads = false; // what the reader last asked of showRoads()
     let street = null; // made when the reader first switches the street map on, see showStreetMap()
     let streetShows = false;
@@ -161,7 +160,7 @@
         if (list !== shown.tornadoes) {
           shown.tornadoes = list;
           paths.show(list);
-          stateLines?.bringToFront();
+          stateLines.bringToFront();
         }
         moveToPlace(place, radiusMiles);
         toggleWarned(showWarned);
@@ -212,7 +211,7 @@
         palette = UI.readPalette();
         areas.restyle();
         paths.restyle();
-        stateLines?.restyle();
+        stateLines.restyle();
         roads?.restyle();
       },
     };

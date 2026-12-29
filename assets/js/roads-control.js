@@ -1,4 +1,4 @@
-// The Roads switch under the legend, with the key to the gray lines and the notes beside it:
+// The Roads switch under the legend, with the key to the lines and the notes beside it:
 // which roads show at this zoom, that paths are approximate, or a file that could not be used.
 (() => {
   'use strict';
@@ -7,18 +7,18 @@
   const { el } = UI;
 
   /** A short piece of road as thick as the map draws it, never too thin to see, and its name. */
-  function keyEntry({ text, height }) {
-    const sample = el('span', { class: 'sample road-sample', 'aria-hidden': 'true' });
+  function keyEntry({ text, height, interstate }) {
+    const sample = el('span', { class: `sample road-sample${interstate ? ' interstate' : ''}`, 'aria-hidden': 'true' });
     sample.style.height = `${height}px`;
     return el('li', {}, sample, text);
   }
 
   /**
    * `onToggle(on)` runs when the reader uses the switch. `announce(text)` tells screen readers
-   * what is new in the notes. Off on every visit: the choice is not kept.
+   * what is new in the notes. The page turns it on when it opens, with turnOn(): the choice is not kept.
    */
   function createRoadsControl({ container, onToggle, announce }) {
-    // autocomplete="off" keeps a browser from ticking the box again after a reload.
+    // autocomplete="off" keeps a browser from putting back an earlier choice after a reload.
     const box = el('input', { type: 'checkbox', id: 'roads-switch', autocomplete: 'off', 'aria-describedby': 'roads-failure roads-note' });
     const key = el('ul', { class: 'legend roads-key' });
     const failure = el('p', { id: 'roads-failure', class: 'roads-failure' });
@@ -30,6 +30,11 @@
     container.replaceChildren(el('label', { class: 'roads-switch' }, box, 'Roads'), el('div', { class: 'roads-words' }, key, failure, note));
 
     return {
+      /** As if the reader had ticked the box. */
+      turnOn() {
+        box.checked = true;
+        onToggle(true);
+      },
       /** `status` comes from map-roads.js. A file's own text never gets here, only names of states. */
       show(status) {
         const entries = Core.roadsKey(status.kinds, Core.zoomTier(status.zoom));

@@ -84,13 +84,13 @@ test('the numbers of a sound file are shown when its roads are drawn: each a sig
   assert.deepEqual(said, ['Loading roads for Arkansas.'], 'the words beside the box are as before');
 });
 
-test('a number is on the map only while the lines of its kind are: interstates from zoom 7, U.S. highways from 8.5, none past 13', () => {
-  const visited = visitWithNumbers([I40, HWY7, US67, I30, HWY112, US65], { zoom: 7.2 });
+test('a number is on the map only while the lines of its kind are: interstates from zoom 4, U.S. highways from 6.5, none past 13', () => {
+  const visited = visitWithNumbers([I40, HWY7, US67, I30, HWY112, US65], { zoom: 6.2 });
   const { page, numbers, roads } = visited;
   const interstates = ['I-40', 'I-30'];
   const withState = ['I-40', 'Hwy 7', 'US 67', 'I-30', 'Hwy 112', 'US 65'];
-  for (const [zoom, expected] of [[7.2, interstates], [6.9, []], [7, interstates], [8.4, interstates], [8.5, ALL_FOUR], [9.9, ALL_FOUR],
-    [10, withState], [100 * 0.1, withState], [11, withState], [13, withState], [13.1, []], [14, []], [9, ALL_FOUR], [5, []], [70 * 0.1, interstates]]) {
+  for (const [zoom, expected] of [[6.2, interstates], [3.9, []], [4, interstates], [6.4, interstates], [6.5, ALL_FOUR], [8.5, ALL_FOUR], [9.9, ALL_FOUR],
+    [10, withState], [100 * 0.1, withState], [11, withState], [13, withState], [13.1, []], [14, []], [9, ALL_FOUR], [3, []], [40 * 0.1, interstates]]) {
     page.moveTo(zoom);
     assert.deepEqual(numbers(), expected, `zoom ${zoom}`);
     const kinds = roads().map(roadKind);
@@ -232,7 +232,7 @@ test('names come first: a number is not written on a name or the zoom buttons, a
 
 test('a name that appears takes the place of a number, and the number comes back when the name goes', () => {
   const onArkadelphia = [1, 30, 34.1, -93.1];
-  const visited = visitWithNumbers([I40, onArkadelphia], { zoom: 7.2 }); // too far out for the name of a small city
+  const visited = visitWithNumbers([I40, onArkadelphia], { zoom: 6.2 }); // too far out for the name of a small city
   const { scope, show, numbers, names } = visited;
   const arkadelphia = scope.index.cities.find(({ name }) => name === 'Arkadelphia');
   assert.deepEqual([names(), numbers()], [['Little Rock'], ['I-40', 'I-30']]);
@@ -370,7 +370,7 @@ const stateOf = (wanted) => Core.STATES.find(({ code }) => code === wanted);
 const OF_ARKANSAS = [I40, I30];
 const OF_LOUISIANA = [[1, 20, 34.4, -92.75], [1, 10, 35, -90.4], [1, 12, 33.5, -93]];
 
-function visitAll({ zoom = 7.2, view = BOTH } = {}) {
+function visitAll({ zoom = 6.2, view = BOTH } = {}) {
   globalThis.location = { search: '?state=ALL' };
   Core.showState('ALL');
   const page = openPage({ zoom, view, scale: SCALE });
@@ -394,9 +394,9 @@ test('with all states, each state in view brings its own numbers, taken in turn,
   assert.deepEqual(numbers(), ['I-40', 'I-30']);
   arrive('LA', OF_LOUISIANA);
   assert.deepEqual(numbers(), ['I-40', 'I-20', 'I-10', 'I-12'], 'the first of Louisiana comes before the second of Arkansas, and takes its place');
-  page.moveTo(7.2, ONLY_ARKANSAS);
+  page.moveTo(6.2, ONLY_ARKANSAS);
   assert.deepEqual(numbers(), ['I-40', 'I-30'], 'the lines of Louisiana are off the map, and so are its numbers, also the ones in view');
-  page.moveTo(7.2, BOTH);
+  page.moveTo(6.2, BOTH);
   assert.deepEqual(numbers(), ['I-40', 'I-20', 'I-10', 'I-12']);
 
   const other = visitAll(); // the stand-in map shows one page at a time: the first is done with

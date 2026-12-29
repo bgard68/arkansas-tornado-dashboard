@@ -2,10 +2,14 @@
    and tokens.css. */
 
 /* The pictures are background: nearly gray, so that color stays the mark of a path's rating.
-   They come light and are turned dark, with their colors kept the right way round: the paths
-   get paler with a higher rating, and would be lost on light ground. */
+   They come light. The dark theme turns them dark, with their colors kept the right way round:
+   its paths get paler with a higher rating, and would be lost on light ground. */
 .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) grayscale(0.8) brightness(0.85);
+}
+
+:root[data-theme="light"] .leaflet-tile-pane {
+  filter: grayscale(0.8) brightness(0.95);
 }
 
 /* leaflet.css blends each picture with what lies under it. Under the filter above that leaves a

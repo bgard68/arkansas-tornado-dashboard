@@ -9,7 +9,13 @@ const block = (start) => {
   assert.notEqual(from, -1, start);
   return new Map([...css.slice(from, css.indexOf('}', from)).matchAll(/(--[\w-]+): (#[0-9a-f]{6});/g)].map(([, name, color]) => [name, color]));
 };
-const THEMES = { dark: block(':root {') }; // the page has one look
+const RULES = { dark: ':root {', light: ':root[data-theme="light"] {' };
+const DARK = block(RULES.dark);
+// The light theme sets its own colors over those of the dark one.
+const LIGHT = new Map([...DARK, ...block(RULES.light)]);
+const THEMES = { dark: DARK, light: LIGHT };
+// Each theme has the gray chosen for it in a design review.
+const ROAD_GRAY = { dark: '#616161', light: '#858585' };
 
 Object.assign(globalThis, {
   document: { documentElement: { dataset: {} } }, location: { search: '' }, matchMedia: () => ({ matches: false }),
@@ -55,7 +61,7 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     const channels = (color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
     const spread = (color) => Math.max(...channels(color)) - Math.min(...channels(color));
     assert.equal(spread(road), 0, 'red, green and blue are equal');
-    assert.equal(road, '#616161', 'the gray chosen in the design review');
+    assert.equal(road, ROAD_GRAY[theme], 'the gray chosen in the design review');
     // Seen: the gray before this one reached 2.25 on plain land and could not be made out as
     // lines one pixel wide. The floor lies above that.
     const SEEN = 2.3;
@@ -79,6 +85,38 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     assert.equal(globalThis.TornadoUI.readPalette().road, road, 'the map draws roads in this color');
   });
 
+  test(`${theme}: an interstate is seen on the land, weaker there than a path of any rating, and never in the color of one`, () => {
+    const interstate = colors.get('--map-interstate');
+    for (const land of ['--map-land', '--map-dim-land', '--map-city']) {
+      const onLand = (color) => contrast(color, colors.get(land));
+      assert.ok(onLand(interstate) >= 2.3, `interstate on ${land} is ${onLand(interstate).toFixed(2)}`);
+      for (const rating of ['unknown', 0, 1, 2, 3, 4, 5]) assert.ok(onLand(interstate) < onLand(colors.get(`--ef-${rating}`)), `EF ${rating} on ${land}`);
+    }
+    // Paths are orange on the dark map, so its interstates are as gray as the other roads. On the
+    // light one interstates are orange and paths purple: more blue than green, where orange has less.
+    if (theme === 'dark') assert.equal(interstate, colors.get('--map-road'));
+    else {
+      const blueOverGreen = (color) => parseInt(color.slice(5, 7), 16) - parseInt(color.slice(3, 5), 16);
+      assert.ok(blueOverGreen(interstate) < 0);
+      for (const rating of [0, 1, 2, 3, 4, 5]) assert.ok(blueOverGreen(colors.get(`--ef-${rating}`)) >= 50, `EF${rating}`);
+    }
+    globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => colors.get(name) ?? '' });
+    assert.equal(globalThis.TornadoUI.readPalette().interstate, interstate, 'the map draws interstates in this color');
+  });
+
+  test(`${theme}: words read on every surface of the page, and the names of states on the map`, () => {
+    for (const surface of ['--page', '--surface', '--raised']) {
+      for (const ink of ['--ink', '--ink-2', '--accent', '--error']) {
+        const seen = contrast(colors.get(ink), colors.get(surface));
+        assert.ok(seen >= 4.5, `${ink} on ${surface} is ${seen.toFixed(2)}`);
+      }
+    }
+    for (const ground of ['--map-outside', '--map-name-halo']) {
+      const seen = contrast(colors.get('--map-state-name'), colors.get(ground));
+      assert.ok(seen >= 4.5, `the name of a state on ${ground} is ${seen.toFixed(2)}`);
+    }
+  });
+
   test(`${theme}: a route number is read on its sign, and the sign is seen on every kind of land`, () => {
     const mapCss = readFileSync(new URL('../../assets/css/map.css', import.meta.url), 'utf8');
     /** The declarations of the rule for exactly these selectors, one to a line as in the file. */
@@ -88,22 +126,24 @@ for (const [theme, colors] of Object.entries(THEMES)) {
       assert.notEqual(from, -1, selectors.join(', '));
       return mapCss.slice(from + start.length - 1, mapCss.indexOf('}', from));
     };
-    const set = Object.fromEntries(['white', 'ink', 'interstate', 'interstate-band'].map((name) => [name, THEMES.dark.get(`--sign-${name}`)]));
+    const set = Object.fromEntries(['white', 'ink', 'interstate', 'interstate-band'].map((name) => [name, colors.get(`--sign-${name}`)]));
     assert.deepEqual(set, { white: '#ffffff', ink: '#111111', interstate: '#1f4e9c', 'interstate-band': '#c4202f' });
     // On the dark map a sign is dimmed, so that the paths stay the brightest marks.
     const brightnessIn = (start) => {
       const from = css.indexOf(start);
       return [...css.slice(from, css.indexOf('}', from)).matchAll(/--sign-brightness: ([\d.]+);/g)].map(([, value]) => value);
     };
-    const signBrightness = brightnessIn(':root {');
-    assert.deepEqual(signBrightness, ['0.82']);
+    const signBrightness = brightnessIn(RULES[theme]);
+    assert.deepEqual(signBrightness, [{ dark: '0.82', light: '1' }[theme]]);
     assert.match(rule('.route-sign'), /\n {2}filter: brightness\(var\(--sign-brightness\)\);\n/);
     /** A color as the browser paints it under that filter: each part of it times the brightness. */
     const brightness = Number(signBrightness[0]);
     const dimmed = (color) => `#${[1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * brightness).toString(16).padStart(2, '0')).join('')}`;
     const sign = Object.fromEntries(Object.entries(set).map(([name, color]) => [name, dimmed(color)]));
-    assert.equal(sign.white, '#d1d1d1');
-    assert.ok(luminance(sign.white) <= 0.65, 'a white sign is no brighter than a light gray');
+    if (theme === 'dark') {
+      assert.equal(sign.white, '#d1d1d1');
+      assert.ok(luminance(sign.white) <= 0.65, 'a white sign is no brighter than a light gray');
+    }
 
     // What the number is read against, kind by kind, as map.css paints it.
     assert.match(rule('.route-sign span'), /\n {2}color: var\(--sign-ink\);\n/);
@@ -137,7 +177,7 @@ for (const [theme, colors] of Object.entries(THEMES)) {
   });
 
   test(`${theme}: a browser's automatic dark mode may not repaint the page`, () => {
-    const from = css.indexOf(':root {');
+    const from = css.indexOf(RULES[theme]);
     const schemes = [...css.slice(from, css.indexOf('}', from)).matchAll(/\n {2}color-scheme: ([^;]+);/g)].map(([, scheme]) => scheme);
     assert.deepEqual(schemes, [`only ${theme}`], 'without "only", Chrome turned the names white on a white map');
   });
@@ -159,3 +199,17 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     }
   });
 }
+
+test('light: no large area is near white, so the page does not glare', () => {
+  for (const area of ['--page', '--surface', '--raised', '--map-outside', '--map-land', '--map-dim-land', '--map-city']) {
+    const seen = luminance(LIGHT.get(area));
+    assert.ok(seen <= 0.85, `${area} is ${seen.toFixed(2)} of white`);
+  }
+});
+
+test('the light theme sets every color of the page again: none is left over from the dark one', () => {
+  const signs = /^--sign-/; // a road sign has the same colors by day and by night
+  const own = block(RULES.light);
+  assert.deepEqual([...DARK.keys()].filter((name) => !signs.test(name) && !own.has(name)), []);
+  assert.deepEqual([...own.keys()].filter((name) => !DARK.has(name)), []);
+});

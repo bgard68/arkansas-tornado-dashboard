@@ -11,6 +11,7 @@ export const PURE_PAGE_MODULES = [
   "assets/js/filtering.js",
   "assets/js/geo.js",
   "assets/js/last-night-text.js",
+  "assets/js/neighbors.js",
   "assets/js/outline.js",
   "assets/js/path-width.js",
   "assets/js/places.js",

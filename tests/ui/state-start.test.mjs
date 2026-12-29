@@ -33,7 +33,7 @@ for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-
 const UI = globalThis.TornadoUI;
 for (const name of ['Legend', 'Map', 'Filters', 'PlaceChip', 'StatTiles', 'EmptyNotice', 'Ranking', 'YearChart',
   'MonthChart', 'TornadoList', 'SelectedPanel', 'LastNightPanel', 'RailOrder']) {
-  UI[`create${name}`] = () => ({ update({ tornadoes }) { started.push(tornadoes); } });
+  UI[`create${name}`] = () => ({ update({ scope }) { started.push(scope.data.tornadoes); }, showRoads() {} });
 }
 Object.assign(UI, { initTabs: () => () => {}, initPlaceSearch() {}, initTheme() {}, showFreshness() {}, showSources() {} });
 

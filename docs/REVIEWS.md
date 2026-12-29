@@ -1,6 +1,6 @@
 # Review record
 
-This records who reviewed the dashboard and its data from December 23 to 28, 2026, their main findings, what was fixed, what was not, and why.
+This records who reviewed the dashboard and its data from December 23 to 29, 2026, their main findings, what was fixed, what was not, and why.
 
 **The reviewers were AI agents.** Each was given a role, such as "senior data scientist", and worked separately from the agents that built its part. None is a person, a meteorologist or a member of the National Weather Service (NWS), and no outside expert has checked this project. The repository owner made the decisions marked "owner".
 
@@ -16,6 +16,7 @@ The rules for the data are in [DATA.md](DATA.md) and [OTHER-STATES.md](OTHER-STA
 - [The corrections of December 25](#the-corrections-of-december-25)
 - [Roads on the map: the review of December 28](#roads-on-the-map-the-review-of-december-28)
 - [Route numbers and the street map: the second review of December 28](#route-numbers-and-the-street-map-the-second-review-of-december-28)
+- [The atlas look: the review of December 29](#the-atlas-look-the-review-of-december-29)
 
 ## Who reviewed what
 
@@ -407,3 +408,38 @@ One existing test was changed, with the owner's approval in plain words. It said
 2. **Check the builders' claims.** The lead compared all seven files with the published ones and ran every test again, and did not pass a builder's figures on unread.
 3. **A fix made during a review is not reviewed.** Fixes were made while reviewers were still reading. Security said so, and the final version went back to it.
 4. **A stand-in cannot show what the real thing does.** The console errors and the hairlines appear only with the real map library in a real browser. Both were found by looking.
+
+## The atlas look: the review of December 29
+
+The page got a light theme that looks like a printed atlas and a Colors menu. Both themes got dots for cities, stars for capitals, the names of the surrounding states and a border around each state. The page now opens on the last three years, with roads on. The owner saw pictures of both themes before the review.
+
+### Who reviewed it, and the result
+
+| Role | What it checked | Verdict |
+|---|---|---|
+| Designer | 18 pictures: nine views in both themes, with measured contrast and brightness | Approved, three small points |
+| Security engineer | Stored choices, addresses, the content rules of the page, outside requests, the new picture | Approved, one outdated comment |
+| DevSecOps engineer | Line endings, secrets, the published files, page weight | Approved, two outdated comments |
+| QA and architect | All tests, the changed tests one by one, 21 breaks planted on purpose, the page in a browser | Approved, five small points |
+
+### Fixed
+
+| Finding | Found by | What was done |
+|---|---|---|
+| Five of the 21 planted breaks were not noticed by any test: the map not painted again after a choice of colors, roads asked for before the state in focus is shown, two in the placing of city names and one in that of state names | QA | A test for each |
+| The words about roads promised U.S. highways in every first view. Texas and all states open with interstates only | Designer | Reworded |
+| Two comments said that roads wait for the reader to switch them on | Security, DevSecOps, QA | Reworded |
+
+### Tests that changed with the page
+
+Tests that held the old behavior were changed because the owner asked for the new one: one dark look, gray interstates everywhere, roads off and all years shown at first, the old zoom levels. Two more were changed with the owner's separate approval, which the rules reviewer asked for: the border of a single state is drawn over the paths, as on the page for all states, and an interstate is 0.7 pixels wide in the farthest views, where it had to be a whole pixel. QA compared them one by one and found no loosening beyond that, except one missing case, which is tested again.
+
+### Not fixed
+
+- The thick line around a state picked on the page for all states fills small bays on the Texas coast. It was so before this change, and the designer said it can wait.
+- The page for all states loads all seven roads files when it opens. Compressed on the reviewer's computer they are about 1.1 MB of 4.8 MB.
+- A few paths cross the names of Mississippi and Alabama below Tennessee. Both can be read.
+
+### Not checked
+
+A real phone, Firefox and Safari, and a screen reader. CodeQL runs only on GitHub, after publishing.

@@ -20,6 +20,7 @@ import '../../../assets/js/roads.js';
 import '../../../assets/js/road-look.js';
 import '../../../assets/js/route-numbers.js';
 import '../../../assets/js/street-map.js';
+import '../../../assets/js/neighbors.js';
 import '../fixtures/tornado-data.js';
 
 export const Core = globalThis.TornadoCore;

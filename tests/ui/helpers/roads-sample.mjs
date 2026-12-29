@@ -23,7 +23,7 @@ export const roadsFileWithNumbers = (code, labels) => ({ ...roadsFile(code), lab
 
 export const palette = {
   land: 'land', border: 'border', stateLine: 'line', stateHighlight: 'bright', city: 'city', cityBorder: 'city border',
-  accent: 'accent', warned: 'warned', road: 'road gray', dimmed: { land: 'dim land', border: 'dim border', stateLine: 'dim line' },
+  accent: 'accent', warned: 'warned', road: 'road gray', interstate: 'interstate color', dimmed: { land: 'dim land', border: 'dim border', stateLine: 'dim line' },
 };
 Object.assign(UI, {
   // One path, put on top again whenever the list changes, as the real paths are.
@@ -46,6 +46,7 @@ export const roadKind = ({ points }) => points.length;
 
 export const failureText = (names) => `Roads for ${names} could not be loaded. Switch Roads off and on to try again.`;
 export const ONLY_INTERSTATES = 'Interstates only at this zoom. Zoom in for more roads.';
+export const ONLY_HIGHWAYS = 'Interstates and U.S. highways only at this zoom. Zoom in for more roads.';
 export const CAUTION = 'Paths are approximate: do not read them to the street.';
 export const HIDDEN = 'Roads are hidden this close: paths are not exact to the street.';
 /** The elements of the Roads bar while no road is on the map: the box in its label, then the key and two notes. */

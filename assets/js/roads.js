@@ -7,8 +7,8 @@
   const ROADS_SCHEMA_VERSION = 1;
   /** The kinds of road, most important first. `fromZoom` is where a kind starts to show. */
   const ROAD_CLASSES = [
-    { id: 1, name: 'Interstate', fromZoom: 7, major: true },
-    { id: 2, name: 'U.S. highway', fromZoom: 8.5, major: true },
+    { id: 1, name: 'Interstate', fromZoom: 4, major: true },
+    { id: 2, name: 'U.S. highway', fromZoom: 6.5, major: true },
     { id: 3, name: 'State highway', fromZoom: 8.5, major: false },
     { id: 4, name: 'Other main road', fromZoom: 8.5, major: false },
   ];
