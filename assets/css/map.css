@@ -101,8 +101,8 @@
 
 /* A route number stands on a small road sign, on the road it names. The shape tells the kind of
    road: a shield for an interstate or a U.S. highway, an oval for a state highway. Simplified
-   shapes, drawn here and not copied from the official signs. A sign has the same colors by day
-   and by night, and is dimmed a little on the dark map, where the paths must stay brightest. */
+   shapes, drawn here and not copied from the official signs. A sign is dimmed a little,
+   because the paths must stay the brightest marks on the map. */
 .route-sign {
   position: absolute;
   width: 0;

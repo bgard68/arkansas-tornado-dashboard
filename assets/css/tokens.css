@@ -6,8 +6,8 @@
   --raised: #182238;
   --edge: #26324d;
   --control-border: #5f739f;
-  --ink: #dde6ff;
-  --ink-2: #9aabcf;
+  --ink: #e6ecfb;
+  --ink-2: #a6b5d4;
   --accent: #4cc9f0;
   --accent-soft: #0f2a3a;
   --map-outside: #0a0e17;
@@ -22,18 +22,17 @@
   --map-name-halo: #0a0e17;
   --map-road: #616161; /* a gray with no color in it, much dimmer than a path of unknown rating */
   --ef-unknown: #8b93a3;
-  --ef-0: #bc4500;
-  --ef-1: #d4581e;
-  --ef-2: #ea702c;
-  --ef-3: #ff9134;
-  --ef-4: #fec07b;
-  --ef-5: #ffe6bd;
+  --ef-0: #cc5210;
+  --ef-1: #df6826;
+  --ef-2: #f07f38;
+  --ef-3: #ff9b45;
+  --ef-4: #fec486;
+  --ef-5: #ffe9c0;
   --warned: #a97bf0;
   --series: #5b8fd6;
   --error: #ff8f9c;
-  /* Road signs with route numbers. The colors are not set again for the light theme: a sign is
-     the same by day and by night. Only its brightness differs: on the dark map a white sign at
-     full strength would outshine the tornado paths. */
+  /* Road signs with route numbers. A white sign at full strength would outshine the tornado
+     paths on the dark map, so a sign is dimmed. */
   --sign-white: #ffffff;
   --sign-ink: #111111;
   --sign-interstate: #1f4e9c;
@@ -46,41 +45,6 @@
   --control-height: 36px;
   --control-text: 14px;
   --floating-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
-}
-
-:root[data-theme="light"] {
-  color-scheme: only light;
-  --sign-brightness: 1;
-  --page: #f2f5f9;
-  --surface: #ffffff;
-  --raised: #e9eef5;
-  --edge: #d5dce8;
-  --control-border: #7485a3;
-  --ink: #14203a;
-  --ink-2: #4c5b79;
-  --accent: #00658f;
-  --accent-soft: #e0f0f7;
-  --map-outside: #e6ecf4;
-  --map-land: #f7f9fc;
-  --map-border: #c3cddd;
-  --map-state-line: #3b4a68;
-  --map-state-highlight: #000d26;
-  --map-dim-land: #f2f5fa; /* darker, and EF0 paths would be hard to see */
-  --map-dim-border: #d3dbe7;
-  --map-city: #f1f5fa;
-  --map-city-border: #9fadc4;
-  --map-name-halo: #ffffff;
-  --map-road: #a0a0a0;
-  --ef-unknown: #6f7785;
-  --ef-0: #d07803;
-  --ef-1: #bf6001;
-  --ef-2: #aa4600;
-  --ef-3: #902a00;
-  --ef-4: #750d00;
-  --ef-5: #500001;
-  --warned: #6538c4;
-  --series: #2f6db5;
-  --error: #b3213a;
 }
 
 @media (pointer: coarse), (max-width: 599px) {

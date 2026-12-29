@@ -2,14 +2,10 @@
    and tokens.css. */
 
 /* The pictures are background: nearly gray, so that color stays the mark of a path's rating.
-   They come light. The dark theme turns them dark, with their colors kept the right way round:
-   its paths get paler with a higher rating, and would be lost on light ground. */
+   They come light and are turned dark, with their colors kept the right way round: the paths
+   get paler with a higher rating, and would be lost on light ground. */
 .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) grayscale(0.8) brightness(0.85);
-}
-
-:root[data-theme="light"] .leaflet-tile-pane {
-  filter: grayscale(0.8) brightness(0.95);
 }
 
 /* leaflet.css blends each picture with what lies under it. Under the filter above that leaves a
@@ -19,7 +15,7 @@
 }
 
 /* One small line in the bottom left corner of the map, on a plate of its own so that it reads
-   on any picture, in both themes. It lies above all that the map draws (400) and below the
+   on any picture. It lies above all that the map draws (400) and below the
    map's buttons (1000). The plate is the link and nothing more, so a click beside it still
    goes to the map. Two classes, because leaflet.css gives every link in the map its own blue. */
 .leaflet-container .street-credit {

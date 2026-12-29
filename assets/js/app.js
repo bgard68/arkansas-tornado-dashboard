@@ -7,8 +7,7 @@
   const byId = (id) => document.getElementById(id);
   const guard = (name, id, create, onFailure) => UI.guardPanel(name, byId(id), () => create(byId(id)), onFailure);
 
-  // The two menus in the page header also have to work when the data does not.
-  const startColors = (onChange) => guard('The color choice', 'theme-field', () => UI.initTheme(byId('theme'), onChange));
+  // The menu in the page header also has to work when the data does not.
   // Choosing a state opens its page. Once all states are on this one, start() puts it in focus here.
   let goToState = (code) => { location.search = Core.queryForState(code); };
   const startStatePicker = () => guard('The state choice', 'state-field', () => UI.initStatePicker({
@@ -17,7 +16,6 @@
 
   function showDataError({ file, total, problems }) {
     showLoading(false);
-    startColors(() => {}); // nothing is drawn on a canvas here, so nothing needs redrawing
     byId('dashboard').hidden = true;
     byId('data-error').hidden = false;
     byId('data-error-file').textContent = file;
@@ -228,7 +226,6 @@
     const withSearch = guard('The place search', 'place-field', () => UI.initPlaceSearch({
       input: byId('place-input'), list: byId('place-list'), search: (text) => Core.searchPlaces(scope.index, text), onSelectPlace: selectPlace,
     }));
-    startColors(() => withMap((map) => map.restyle()));
     focus?.show(Core.focusFromQuery(location.search));
   }
 

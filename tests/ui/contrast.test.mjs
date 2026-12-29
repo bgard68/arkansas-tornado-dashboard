@@ -1,4 +1,4 @@
-// A path's color is its rating, so it has to be seen on every kind of land, in dark and light.
+// A path's color is its rating, so it has to be seen on every kind of land.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ const block = (start) => {
   assert.notEqual(from, -1, start);
   return new Map([...css.slice(from, css.indexOf('}', from)).matchAll(/(--[\w-]+): (#[0-9a-f]{6});/g)].map(([, name, color]) => [name, color]));
 };
-const THEMES = { dark: block(':root {'), light: block(':root[data-theme="light"] {') };
+const THEMES = { dark: block(':root {') }; // the page has one look
 
 Object.assign(globalThis, {
   document: { documentElement: { dataset: {} } }, location: { search: '' }, matchMedia: () => ({ matches: false }),
@@ -55,9 +55,9 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     const channels = (color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
     const spread = (color) => Math.max(...channels(color)) - Math.min(...channels(color));
     assert.equal(spread(road), 0, 'red, green and blue are equal');
-    assert.equal(road, { dark: '#616161', light: '#a0a0a0' }[theme], 'the gray chosen in the design review');
-    // Seen: the grays before these reached 2.25 (dark) and 2.13 (light) on plain land and could
-    // not be made out as lines one pixel wide. These reach 2.39 at least. The floor lies between.
+    assert.equal(road, '#616161', 'the gray chosen in the design review');
+    // Seen: the gray before this one reached 2.25 on plain land and could not be made out as
+    // lines one pixel wide. The floor lies above that.
     const SEEN = 2.3;
     for (const land of ['--map-land', '--map-dim-land', '--map-city']) {
       const onLand = (name) => contrast(colors.get(name), colors.get(land));
@@ -68,7 +68,7 @@ for (const [theme, colors] of Object.entries(THEMES)) {
       }
     }
     // A path of unknown rating is gray as well, so it has to stand out from a road it crosses.
-    // The designer measured 2.01 (dark) and 1.73 (light) for these colors; no less than 1.7 will do.
+    // The designer measured 2.01 for these colors; no less than 1.7 will do.
     const unknown = contrast(colors.get('--ef-unknown'), road);
     assert.ok(unknown >= 1.7, `unknown rating against a road is ${unknown.toFixed(2)}`);
     for (const rating of [0, 1, 2, 3, 4, 5]) {
@@ -88,24 +88,22 @@ for (const [theme, colors] of Object.entries(THEMES)) {
       assert.notEqual(from, -1, selectors.join(', '));
       return mapCss.slice(from + start.length - 1, mapCss.indexOf('}', from));
     };
-    // A sign has the same colors by day and by night: they are set once, and not again for the light theme.
     const set = Object.fromEntries(['white', 'ink', 'interstate', 'interstate-band'].map((name) => [name, THEMES.dark.get(`--sign-${name}`)]));
     assert.deepEqual(set, { white: '#ffffff', ink: '#111111', interstate: '#1f4e9c', 'interstate-band': '#c4202f' });
-    // Only its brightness differs: on the dark map a sign is dimmed, so that the paths stay the brightest marks.
-    assert.deepEqual([...THEMES.light.keys()].filter((name) => name.startsWith('--sign-')), []);
+    // On the dark map a sign is dimmed, so that the paths stay the brightest marks.
     const brightnessIn = (start) => {
       const from = css.indexOf(start);
       return [...css.slice(from, css.indexOf('}', from)).matchAll(/--sign-brightness: ([\d.]+);/g)].map(([, value]) => value);
     };
-    const brightnessOf = { dark: brightnessIn(':root {'), light: brightnessIn(':root[data-theme="light"] {') };
-    assert.deepEqual(brightnessOf, { dark: ['0.82'], light: ['1'] });
+    const signBrightness = brightnessIn(':root {');
+    assert.deepEqual(signBrightness, ['0.82']);
     assert.match(rule('.route-sign'), /\n {2}filter: brightness\(var\(--sign-brightness\)\);\n/);
     /** A color as the browser paints it under that filter: each part of it times the brightness. */
-    const brightness = Number(brightnessOf[theme][0]);
+    const brightness = Number(signBrightness[0]);
     const dimmed = (color) => `#${[1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * brightness).toString(16).padStart(2, '0')).join('')}`;
     const sign = Object.fromEntries(Object.entries(set).map(([name, color]) => [name, dimmed(color)]));
-    assert.equal(sign.white, theme === 'dark' ? '#d1d1d1' : '#ffffff');
-    assert.ok(luminance(sign.white) <= (theme === 'dark' ? 0.65 : 1), 'by night a white sign is no brighter than a light gray');
+    assert.equal(sign.white, '#d1d1d1');
+    assert.ok(luminance(sign.white) <= 0.65, 'a white sign is no brighter than a light gray');
 
     // What the number is read against, kind by kind, as map.css paints it.
     assert.match(rule('.route-sign span'), /\n {2}color: var\(--sign-ink\);\n/);
@@ -139,7 +137,7 @@ for (const [theme, colors] of Object.entries(THEMES)) {
   });
 
   test(`${theme}: a browser's automatic dark mode may not repaint the page`, () => {
-    const from = css.indexOf({ dark: ':root {', light: ':root[data-theme="light"] {' }[theme]);
+    const from = css.indexOf(':root {');
     const schemes = [...css.slice(from, css.indexOf('}', from)).matchAll(/\n {2}color-scheme: ([^;]+);/g)].map(([, scheme]) => scheme);
     assert.deepEqual(schemes, [`only ${theme}`], 'without "only", Chrome turned the names white on a white map');
   });

@@ -270,7 +270,7 @@ function declarationsOf(css, selector) {
   return rule[2].split(';').map((declaration) => declaration.trim()).filter((declaration) => declaration !== '');
 }
 
-test('the stylesheet styles the credit this file makes, grays the pictures, and makes them dark in the dark theme', () => {
+test('the stylesheet styles the credit this file makes, grays the pictures, and makes them dark', () => {
   const css = readFileSync(new URL('../../assets/css/street-map.css', import.meta.url), 'utf8');
   const { credit } = visitSwitchedOn();
   const look = declarationsOf(css, `.leaflet-container .${credit.attributes.get('class')}`);
@@ -280,8 +280,7 @@ test('the stylesheet styles the credit this file makes, grays the pictures, and 
   const layer = Number(/^z-index: (\d+)$/.exec(look.find((declaration) => declaration.startsWith('z-index')))?.[1]);
   assert.ok(layer > 400 && layer < 1000, 'above what the map draws, below its buttons');
   assert.deepEqual(declarationsOf(css, '.leaflet-tile-pane'), ['filter: invert(1) hue-rotate(180deg) grayscale(0.8) brightness(0.85)'], 'dark, as tokens.css starts');
-  assert.deepEqual(declarationsOf(css, ':root[data-theme="light"] .leaflet-tile-pane'), ['filter: grayscale(0.8) brightness(0.95)']);
-  // Under those filters Leaflet's own blending leaves a hairline between two pictures.
+  // Under that filter Leaflet's own blending leaves a hairline between two pictures.
   assert.deepEqual(declarationsOf(css, '.leaflet-container img.leaflet-tile'), ['mix-blend-mode: normal']);
   assert.match(readFileSync(new URL('../../vendor/leaflet/leaflet.css', import.meta.url), 'utf8'), /\.leaflet-container img\.leaflet-tile \{[^}]*mix-blend-mode: plus-lighter;/,
     'the rule this one answers, by the same selector');

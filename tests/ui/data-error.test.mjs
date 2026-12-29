@@ -1,5 +1,6 @@
-// Damaged data: the page says so, and the Colors menu still works and shows the saved choice.
+// Damaged data: the page says so, in its one look, also for a visitor who once chose light colors.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import './helpers/load-core.mjs';
 import { fakeDocument } from './helpers/fake-dom.mjs';
@@ -26,17 +27,19 @@ await import('../../assets/js/state-words.js');
 await import('../../assets/js/state-picker.js');
 await import('../../assets/js/state-data.js');
 
-test('the error screen shows the saved colors in the menu, and changing them works', async (t) => {
+test('the error screen shows, and a color choice saved by an earlier version changes nothing', async (t) => {
   t.mock.method(console, 'error', () => {}); // the page logs the damaged data on purpose
   await import('../../assets/js/app.js');
   assert.equal(getElementById('dashboard').hidden, true);
   assert.equal(getElementById('data-error').hidden, false);
+  assert.equal(root.dataset.theme, undefined);
+  assert.deepEqual([...saved], [['arkansas-tornado-theme', 'light']], 'read by nobody, written by nobody');
+});
 
-  const menu = getElementById('theme');
-  assert.equal(root.dataset.theme, 'light');
-  assert.equal(menu.value, 'light');
-  menu.value = 'dark';
-  menu.listeners.get('change')();
-  assert.equal(root.dataset.theme, 'dark');
-  assert.equal(saved.get('arkansas-tornado-theme'), 'dark');
+test('the page has one look: no colors for a light one, and no menu to ask for it', () => {
+  const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('index.html'), /id="theme/);
+  for (const file of ['tokens', 'map', 'street-map', 'layout']) {
+    assert.doesNotMatch(read(`assets/css/${file}.css`), /data-theme|prefers-color-scheme/, file);
+  }
 });
