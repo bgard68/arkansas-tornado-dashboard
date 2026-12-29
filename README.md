@@ -53,7 +53,7 @@ Tick **Roads** to draw interstates, U.S. highways, state highways and other main
 Tick **Street map** to show a street map from OpenStreetMap under the tornado paths: local streets and their names, creeks and places, down to zoom 17.
 
 - Its pictures come from OpenStreetMap's server, not from this site. While the box is ticked, OpenStreetMap receives your internet address, your browser type, this site's address and the area you view. Nothing is sent until you tick it.
-- The street map has its own roads and names. While it is on, the lines and signs of the Roads box and the page's own place names are not drawn. County outlines and tornado paths stay.
+- The street map has its own roads and names. While it is on, the lines and signs of the Roads box are not drawn. The page's own place names, county outlines and tornado paths stay, because the street map's names are hard to read under the paths.
 - It needs an internet connection and is not offered when the page is opened from a folder. OpenStreetMap does not promise the service: if its pictures do not come, the box unticks itself and says so.
 - Tornado paths are approximate. A line over a street or building does not mean it was hit.
 - © OpenStreetMap contributors. The map data is available under the Open Database License: see [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).

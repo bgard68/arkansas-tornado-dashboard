@@ -39,7 +39,6 @@
     let chosenId = null;
     let selected = null;
     let layout = null; // what the last drawing took, see layout() below
-    let shown = true; // not on the street map, which has names of its own
 
     // Most important first: the chosen place, then larger cities, then counties.
     function candidates(zoom) {
@@ -74,7 +73,7 @@
       const clearance = selected === null ? 0
         : Core.pathWidth(selected.ef, Core.zoomTier(map.getZoom())) / 2 + PATH_CLEARANCE;
       const nodes = [];
-      for (const item of shown ? candidates(map.getZoom()) : []) {
+      for (const item of candidates(map.getZoom())) {
         const point = map.latLngToLayerPoint(item.position);
         // map.css centers every name on its point.
         const box = Core.roomAround({ width: widthOf(item), height: LINE_HEIGHT }, point);
@@ -103,12 +102,6 @@
       },
       setChosen(id) {
         chosenId = id;
-        draw();
-      },
-      /** Takes every name off the map, or writes them again. */
-      setShown(on) {
-        if (on === shown) return;
-        shown = on;
         draw();
       },
       setSelected(tornado) {

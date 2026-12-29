@@ -92,7 +92,6 @@
       if (on === streetShows) return;
       streetShows = on;
       areas.setSeeThrough(on);
-      labels.setShown(!on);
       if (!on) backInRange();
       map.setMaxZoom(on ? Core.STREET_MAP.maxZoom : MAX_ZOOM);
       drawRoads();

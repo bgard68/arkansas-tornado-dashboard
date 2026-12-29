@@ -266,7 +266,7 @@ test('ticked, the map makes room for the streets; unticked, everything is as it 
 
   visited.tickStreet();
   assert.deepEqual([pictures().length, credit()], [1, [Core.STREET_MAP.credit.text]]);
-  assert.deepEqual(look(), { ...before, fills: [0], names: [], roads: 0, signs: [] }, 'outlines stay, fills, names and our roads go');
+  assert.deepEqual(look(), { ...before, fills: [0], roads: 0, signs: [] }, 'outlines and names stay, fills and our roads go');
   assert.equal(page.maxZoom, Core.STREET_MAP.maxZoom);
   assert.deepEqual(boxes().map(({ checked }) => checked), [true, true], 'the Roads box keeps the tick the reader gave it');
   assert.ok(!boxes()[0].attributes.has('disabled'));
@@ -274,7 +274,9 @@ test('ticked, the map makes room for the streets; unticked, everything is as it 
   assert.equal(said(), `${SOURCE} ${INSTEAD}`);
   // Moving about, also closer than the map otherwise goes, brings nothing of ours back.
   page.moveTo(16, ARKANSAS);
-  assert.deepEqual(look(), { ...before, fills: [0], names: [], roads: 0, signs: [] });
+  const closer = look();
+  assert.deepEqual(closer, { ...before, fills: [0], names: closer.names, roads: 0, signs: [] });
+  assert.ok(before.names.every((name) => closer.names.includes(name)), 'the names stay when the map is closer, too');
   assert.equal(bar.textContent, `RoadsStreet map${SOURCE} ${INSTEAD} ${STREETS}`);
   assert.equal(said(), STREETS);
   // The Roads box can still be used: its roads wait for the street map to go.
