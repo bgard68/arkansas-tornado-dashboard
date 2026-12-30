@@ -515,7 +515,14 @@ Six existing test files load the new script as well. No check in them changed.
 - The error screen does not say that a reload may help.
 - On the page for all states, a screen reader may repeat the note on a slow file each time another file arrives.
 - For up to ten minutes after publishing, a browser can hold old and new files together, and the page may not start. A reload should help.
+- `npm audit` gives one warning of moderate severity, for `minimatch` 11.0.22 ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)): a pattern made for the purpose can make it slow. Only ESLint uses it here, with the project's own patterns, and it is not part of the site. GitHub listed no alert for it on December 30. The owner chose to record it and not to update it now. Versions after 11.0.24 are not affected.
+
+No open item is known to be critical or of high severity.
+
+### After publishing
+
+CodeQL reported one alert, in a new test that removed tags from a text with a pattern. The test now compares the exact text, and the alert is closed. The pages for Arkansas, Texas and all states were opened on the published site and worked.
 
 ### Not checked
 
-A real phone, Firefox and Safari, and a screen reader. CodeQL runs only on GitHub, after publishing.
+A real phone, Firefox and Safari, and a screen reader.
