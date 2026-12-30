@@ -94,9 +94,9 @@ test('the Colors menu offers exactly the two themes', () => {
 test('read without running its scripts, the page says what it is and reports no failure', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /could not be|missing or damaged|problems? found|taking longer/i);
-  const words = html.match(/<noscript>([\s\S]*?)<\/noscript>/)[1].replace(/<[^>]*>/g, '');
-  assert.match(words, /map of tornado paths in Arkansas and six nearby states from 1977 to 2026/);
-  assert.match(words, /needs JavaScript/);
+  const [, withoutScripts] = html.match(/<noscript>([\s\S]*?)<\/noscript>/);
+  assert.equal(withoutScripts, '<p class="page-message">An interactive map of tornado paths in <span data-state-name>Arkansas</span> and six nearby states'
+    + ' from 1977 to 2026, with totals, charts and lists. This page needs JavaScript to draw the map.</p>');
 });
 
 test('the places for the error are in the page once each, hidden and empty', () => {
