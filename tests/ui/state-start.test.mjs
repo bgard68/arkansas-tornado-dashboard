@@ -27,7 +27,7 @@ globalThis.document = {
 };
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.addEventListener = () => {};
-for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-data', 'state-focus', 'roads-control', 'scoped-panels']) {
+for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-data', 'loading-messages', 'state-focus', 'roads-control', 'scoped-panels']) {
   await import(`../../assets/js/${file}.js`);
 }
 const UI = globalThis.TornadoUI;
@@ -203,4 +203,155 @@ test('all states: the page also gets the data of every single state', async (t) 
   UI.loadStateData = load;
   assert.equal(given.size, 7);
   for (const state of Core.STATES) assert.equal(Core.stateOfData(given.get(state)), state);
+});
+
+const SLOW_MS = 10_000;
+const SLOW = 'This is taking longer than usual. You can keep waiting, or reload the page.';
+const loadingText = () => getElementById('state-loading').textContent;
+/** Opens the page of one state with a clock that only moves when told to. */
+function openWithClock(t, search) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  return openPage(search);
+}
+
+test('a file that takes long is said to be slow, never to have failed, and still opens the page', async (t) => {
+  const script = await openWithClock(t, '?state=TX');
+  t.mock.timers.tick(SLOW_MS - 1);
+  assert.equal(loadingText(), 'Loading Texas tornadoes');
+  t.mock.timers.tick(1);
+  assert.equal(loadingText(), `Loading Texas tornadoes. ${SLOW}`);
+  t.mock.timers.tick(100 * SLOW_MS);
+  assert.ok(isShown('state-loading') && !isShown('dashboard') && !isShown('data-error'));
+  assert.deepEqual(started, []);
+
+  globalThis.TORNADO_DATA = sampleFor('TX');
+  finish(script, 'load');
+  assert.ok(isShown('dashboard') && !isShown('state-loading') && !isShown('data-error'));
+  assertStartedWith(globalThis.TORNADO_DATA);
+});
+
+test('all states: the note on a slow file stays while others arrive, and goes with the last one', async (t) => {
+  const arrive = await openAll(t);
+  arrive('TX');
+  t.mock.timers.tick(SLOW_MS);
+  assert.equal(loadingText(), `Loading all states: 2 of 7 files. ${SLOW}`);
+  const [last, ...others] = OTHERS.filter((code) => code !== 'TX');
+  others.forEach((code, i) => {
+    arrive(code);
+    assert.equal(loadingText(), `Loading all states: ${i + 3} of 7 files. ${SLOW}`);
+  });
+  arrive(last);
+  assert.equal(loadingText(), 'Drawing the map of all states');
+  t.mock.timers.tick(1000);
+  assert.ok(isShown('dashboard') && !isShown('state-loading'));
+});
+
+test('all states: the last file ends the wait, also when it comes just before the note would', async (t) => {
+  const arrive = await openAll(t);
+  t.mock.timers.tick(SLOW_MS - 1);
+  for (const code of OTHERS) arrive(code);
+  t.mock.timers.tick(1); // the note would be due now, while the map is about to be drawn
+  assert.equal(loadingText(), 'Drawing the map of all states');
+});
+
+test('once the page is open or has failed, the note on a slow file never comes', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const before = 'Loading Oklahoma tornadoes';
+  const ends = [
+    ['dashboard', sampleFor('OK'), 'load'],
+    ['data-error', null, 'error'],
+    ['data-error', { ...sampleFor('OK'), tornadoes: [{}] }, 'load'],
+  ];
+  for (const [shown, data, event] of ends) {
+    [elements, head] = [new Map(), []];
+    const script = await openWithClock(t, '?state=OK');
+    globalThis.TORNADO_DATA = data;
+    finish(script, event);
+    t.mock.timers.tick(2 * SLOW_MS);
+    assert.equal(loadingText(), before);
+    assert.deepEqual(['dashboard', 'data-error', 'state-loading'].filter(isShown), [shown]);
+    t.mock.timers.reset();
+  }
+
+  [elements, head] = [new Map(), []];
+  globalThis.TORNADO_DATA = sampleData();
+  await openWithClock(t, '');
+  t.mock.timers.tick(2 * SLOW_MS);
+  assert.doesNotMatch(loadingText(), /longer than usual/, 'the data of Arkansas is there from the start');
+  assert.ok(isShown('dashboard'));
+});
+
+test('a failure after the note leaves only the error', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const script = await openWithClock(t, '?state=OK');
+  t.mock.timers.tick(SLOW_MS);
+  finish(script, 'error');
+  assertOnlyError('assets/data/tornado-data-ok.js', /could not be loaded/);
+});
+
+test('the error says in full what is wrong, and whose data it is about', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const cases = [
+    ['', 'Arkansas', 'data/tornado-data.js', () => {}],
+    ['?state=OK', 'Oklahoma', 'assets/data/tornado-data-ok.js', () => finish(head[0], 'error')],
+    ['?state=ALL', 'seven-state', 'assets/data/tornado-data-la.js', () => finish(head[0], 'error')],
+  ];
+  for (const [search, name, file, fail] of cases) {
+    [elements, head] = [new Map(), []];
+    globalThis.TORNADO_DATA = search === '' ? {} : sampleData();
+    await openPage(search);
+    fail();
+    const [heading, sentence, list] = getElementById('data-error').children;
+    assert.deepEqual([heading, sentence, list].map(({ tagName }) => tagName), ['h2', 'p', 'div']); // the stand-in page makes every element with an id a div
+    assert.equal(heading.textContent, `The ${name} tornado data could not be loaded`);
+    assert.equal(sentence.textContent, `Missing or damaged: ${file}. Nothing is shown rather than something wrong. Problems found:`);
+    assert.equal(list, getElementById('data-error-list'));
+    assert.ok(list.children.length > 0);
+  }
+});
+
+/** Calls `onShow` at the moment the page shows this element. */
+function whenShown(id, onShow) {
+  let hidden = true;
+  Object.defineProperty(getElementById(id), 'hidden', {
+    get: () => hidden,
+    set(value) {
+      hidden = value;
+      if (!value) onShow();
+    },
+  });
+}
+
+test('the error is written before it appears, because a screen reader reads it out at that moment', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const read = [];
+  whenShown('data-error', () => read.push(getElementById('data-error').textContent));
+  finish(await openPage('?state=OK'), 'error');
+  assert.equal(read.length, 1);
+  assert.match(read[0], /^The Oklahoma tornado data could not be loaded.*Problems found:the file could not be loaded$/);
+});
+
+test('every problem is listed, and the console gets them too', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const script = await openPage('?state=OK');
+  globalThis.TORNADO_DATA = { ...sampleFor('OK'), tornadoes: [{}, {}] };
+  const { total, problems } = Core.validateData(globalThis.TORNADO_DATA);
+  assert.ok(problems.length > 1);
+  finish(script, 'load');
+  assert.deepEqual(getElementById('data-error-list').children.map(({ textContent }) => textContent), problems);
+  assert.deepEqual(logged.mock.calls.map((call) => call.arguments), [[`The data file has ${total} problem(s)`, problems]]);
+});
+
+test('the dashboard is on screen before its panels are built, because the map measures its place', async (t) => {
+  const seen = [];
+  const { createMap } = UI;
+  t.after(() => { UI.createMap = createMap; });
+  UI.createMap = (options) => {
+    seen.push(isShown('dashboard'));
+    return createMap(options);
+  };
+  const script = await openPage('?state=TX');
+  globalThis.TORNADO_DATA = sampleFor('TX');
+  finish(script, 'load');
+  assert.deepEqual(seen, [true]);
 });

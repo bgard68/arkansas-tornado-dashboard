@@ -26,6 +26,7 @@ await import('../../assets/js/panel-guard.js');
 await import('../../assets/js/state-words.js');
 await import('../../assets/js/state-picker.js');
 await import('../../assets/js/state-data.js');
+await import('../../assets/js/loading-messages.js');
 
 let loads = 0;
 /** Loads theme.js as a new visit does, before the page is drawn. */
@@ -88,4 +89,30 @@ test('the Colors menu offers exactly the two themes', () => {
   const menu = html.match(/<select id="theme">([\s\S]*?)<\/select>/)[1];
   assert.deepEqual([...menu.matchAll(/<option value="(\w+)">(\w+)<\/option>/g)].map(([, value, text]) => [value, text]), [['light', 'Light'], ['dark', 'Dark']]);
   assert.match(html, /<label for="theme">Colors<\/label>/);
+});
+
+test('read without running its scripts, the page says what it is and reports no failure', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /could not be|missing or damaged|problems? found|taking longer/i);
+  const words = html.match(/<noscript>([\s\S]*?)<\/noscript>/)[1].replace(/<[^>]*>/g, '');
+  assert.match(words, /map of tornado paths in Arkansas and six nearby states from 1977 to 2026/);
+  assert.match(words, /needs JavaScript/);
+});
+
+test('the places for the error are in the page once each, hidden and empty', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  for (const id of ['data-error', 'data-error-file', 'data-error-list', 'state-loading', 'dashboard']) {
+    assert.equal(html.split(`id="${id}"`).length, 2, id);
+  }
+  const [, attributes, content] = html.match(/<section id="data-error"([^>]*)>([\s\S]*?)<\/section>/);
+  assert.match(attributes, /\srole="alert"/);
+  assert.match(attributes, /\shidden$/);
+  assert.equal(content, '<span id="data-error-file"></span><ul id="data-error-list"></ul>');
+});
+
+test('the loading message is hidden until the scripts run, and its changes are read out', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const [, attributes] = html.match(/<p id="state-loading"([^>]*)>/);
+  assert.match(attributes, /\srole="status"/);
+  assert.match(attributes, /\shidden$/);
 });

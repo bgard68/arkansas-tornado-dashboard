@@ -19,6 +19,20 @@ test('Fort, Mount and Saint are found in their short and long forms, while typin
   for (const text of ['st', 'sain', 'saint']) assert.deepEqual(searchAmong(cities, text), ['St. Francis County', 'St. Charles']);
 });
 
+test('Mountain is also found as Mt, wherever it stands in the name, and Mountainburg is not', () => {
+  const cities = { 'Mountain Home': 12000, 'Blue Mountain': 100, 'Mount Ida': 900, Mountainburg: 500 };
+  for (const text of ['mt home', 'Mt. Home', 'MT HO', 'mountain home']) assert.deepEqual(searchAmong(cities, text), ['Mountain Home'], text);
+  for (const text of ['blue mt', 'blue mountain']) assert.deepEqual(searchAmong(cities, text), ['Blue Mountain'], text);
+  assert.deepEqual(searchAmong(cities, 'mt').sort(), ['Blue Mountain', 'Mount Ida', 'Mountain Home']);
+  assert.deepEqual(searchAmong(cities, 'mountainb'), ['Mountainburg']);
+  assert.deepEqual(searchAmong(cities, 'mount home'), []);
+});
+
+test('every word of a name has its second form, and a part of a word has none', () => {
+  assert.deepEqual(searchAmong({ 'Fort Mountain': 100 }, 'ft mt'), ['Fort Mountain']);
+  for (const text of ['fairmt', 'fairmount']) assert.deepEqual(searchAmong({ Fairmount: 100 }, text), text === 'fairmount' ? ['Fairmount'] : []);
+});
+
 test('only whole words have a second form', () => {
   assert.deepEqual(searchAmong({ Mountainburg: 500, Stamps: 1200, Fortville: 100 }, 'mt'), []);
   assert.deepEqual(searchAmong({ Mountainburg: 500, Stamps: 1200, Fortville: 100 }, 'saint'), ['St. Francis County']);

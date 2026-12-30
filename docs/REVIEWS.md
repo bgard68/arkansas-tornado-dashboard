@@ -1,6 +1,6 @@
 # Review record
 
-This records who reviewed the dashboard and its data from December 23 to 29, 2026, their main findings, what was fixed, what was not, and why.
+This records who reviewed the dashboard and its data from December 23 to 30, 2026, their main findings, what was fixed, what was not, and why.
 
 **The reviewers were AI agents.** Each was given a role, such as "senior data scientist", and worked separately from the agents that built its part. None is a person, a meteorologist or a member of the National Weather Service (NWS), and no outside expert has checked this project. The repository owner made the decisions marked "owner".
 
@@ -17,6 +17,7 @@ The rules for the data are in [DATA.md](DATA.md) and [OTHER-STATES.md](OTHER-STA
 - [Roads on the map: the review of December 28](#roads-on-the-map-the-review-of-december-28)
 - [Route numbers and the street map: the second review of December 28](#route-numbers-and-the-street-map-the-second-review-of-december-28)
 - [The atlas look: the review of December 29](#the-atlas-look-the-review-of-december-29)
+- [Slow files and false failures: the review of December 30](#slow-files-and-false-failures-the-review-of-december-30)
 
 ## Who reviewed what
 
@@ -204,8 +205,7 @@ These are about the code and the page. They were judged optional: none of them s
 | A correction to an NCEI row that no longer matches anything is ignored without a message | Architect | A test of the published data would notice a wrong result |
 | Two short rows of different counties in the same minute, within half a mile, stop a refresh | Architect | The build stops and publishes nothing wrong. No current record does this |
 | The order of the lines on the map, and what happens after a second loading error, have no test | Architect | A mistake there would affect the look or the message, not the figures |
-| A data file that never answers leaves the loading message on screen | Security | No total is shown until all files are there |
-| "mt home" does not find Mountain Home | Software engineer | "Mt" is read as Mount, not Mountain. The full name finds it |
+| When the data file of Arkansas never answers, no page starts, and nothing says why. For the other files the page has said so since [December 30](#slow-files-and-false-failures-the-review-of-december-30) | Security | `index.html` loads that file before the page's own code, so that code cannot speak. A cure means a script ahead of it, and a change to the tested loading order |
 | On the page for all states, searching "st louis" also lists places in Louisiana, at the end | QA | The right places come first |
 | The pages for Missouri and Texas mention whole-track casualties for a tornado that has none, and Oklahoma's count includes one | QA, architect | The sentence is true but not needed |
 | The number of states is written as a word in a few places | Architect | It matters only if a state is added |
@@ -478,6 +478,43 @@ Seven existing tests held the old rule for Arkansas: roads and signs hidden clos
 
 - Paths of unknown rating are gray, as roads are. They are thicker and of another gray.
 - Between zoom 11.5 and 13 nothing says that local roads are still loading. The main roads are there.
+
+### Not checked
+
+A real phone, Firefox and Safari, and a screen reader. CodeQL runs only on GitHub, after publishing.
+
+## Slow files and false failures: the review of December 30
+
+Three small changes from the list of what was left. Five reviewers voted on that list, first separately and then after reading each other's reasons, and all five ended in favor of these three. The owner then chose them.
+
+- **No failure in the page's own words.** `index.html` held the text of the error screen at all times, hidden. A tool that reads the page without running its scripts could take it for a real failure. `loading-messages.js` now writes it when something fails, and without JavaScript the page says what it is.
+- **A slow file is said to be slow.** After 10 seconds the loading message adds that it takes longer than usual. It never calls a slow file damaged, and a late file still opens the page.
+- **"mt home" finds Mountain Home.** "Mt" now matches Mountain as a word of its own, so not Mountainburg. The list still shows at most ten places.
+
+### Who reviewed it, and the result
+
+| Role | What it checked | Verdict |
+|---|---|---|
+| QA | A test plan before the building, then 44 mistakes planted on purpose | Changes needed: one false sentence in this record, and nine mistakes that no test noticed. After the fixes: approved |
+| Software architect | What each file is responsible for, and what each design principle gains here | Approved, three small points |
+| Security engineer | Hostile data and addresses, the content policy, the speed of the search | Approved |
+| DevSecOps engineer | Publishing, line endings, private text, undoing the change | Approved |
+| Rules reviewer | The owner's standing rules, the tests above all | Approved, two notes on this record |
+
+Eight of the nine mistakes now fail a test. The ninth changes a text that the page for all states replaces at once.
+
+### Tests that changed with the page
+
+Six existing test files load the new script as well. No check in them changed.
+
+### Not fixed
+
+- The data file of Arkansas can still stall without a word. See [Not fixed](#not-fixed).
+- `app.js` still does too much: besides connecting the parts, it holds what the reader can do, the keyboard focus and the rules for the roads and the street map. The architect suggests moving the roads and the street map out first, as a change of its own.
+- The first loading text stands in `index.html` and in `loading-messages.js`, which always writes its own. Emptying the first makes an existing test fail that checks its words, so that needs the owner's decision.
+- The error screen does not say that a reload may help.
+- On the page for all states, a screen reader may repeat the note on a slow file each time another file arrives.
+- For up to ten minutes after publishing, a browser can hold old and new files together, and the page may not start. A reload should help.
 
 ### Not checked
 

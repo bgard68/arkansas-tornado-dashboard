@@ -50,6 +50,7 @@
   <script defer src="assets/js/state-words.js"></script>
   <script defer src="assets/js/state-picker.js"></script>
   <script defer src="assets/js/state-data.js"></script>
+  <script defer src="assets/js/loading-messages.js"></script>
   <script defer src="assets/js/state-focus.js"></script>
   <script defer src="assets/js/tabs.js"></script>
   <script defer src="assets/js/rail-order.js"></script>
@@ -104,12 +105,9 @@
     </div>
   </header>
 
-  <noscript><p class="page-message">This page needs JavaScript to draw the map.</p></noscript>
-  <section id="data-error" class="page-message" role="alert" hidden>
-    <h2>The <span data-state-name="adjective">Arkansas</span> tornado data could not be loaded</h2>
-    <p>Missing or damaged: <span id="data-error-file">data/tornado-data.js</span>. Nothing is shown rather than something wrong. Problems found:</p>
-    <ul id="data-error-list"></ul>
-  </section>
+  <noscript><p class="page-message">An interactive map of tornado paths in <span data-state-name>Arkansas</span> and six nearby states from 1977 to 2026, with totals, charts and lists. This page needs JavaScript to draw the map.</p></noscript>
+  <!-- Empty until something goes wrong: loading-messages.js writes the words. -->
+  <section id="data-error" class="page-message" role="alert" hidden><span id="data-error-file"></span><ul id="data-error-list"></ul></section>
   <p id="state-loading" class="state-loading" role="status" hidden>Loading <span data-state-name="adjective">Arkansas</span> tornadoes</p>
 
   <main id="dashboard">

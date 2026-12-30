@@ -75,7 +75,7 @@ Object.assign(globalThis, {
   location: { get search() { return page.search; }, set search(value) { page.left.push(value); } },
 });
 
-for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'state-focus', 'stat-tiles', 'bar-chart', 'charts',
+for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-words', 'state-picker', 'loading-messages', 'state-focus', 'stat-tiles', 'bar-chart', 'charts',
   'ranking', 'tornado-list', 'selected-panel', 'last-night-panel', 'data-note', 'filters', 'place-chip', 'place-search', 'empty-notice',
   'map-legend', 'roads-control', 'scoped-panels']) {
   await import(`../../assets/js/${file}.js`);

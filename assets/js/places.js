@@ -12,12 +12,12 @@
     .trim();
 
   // The other common way to write a word that place names use. St. is already "st" by now.
-  const OTHER_SPELLING = { fort: 'ft', mount: 'mt', st: 'saint', ste: 'sainte' };
+  const OTHER_SPELLING = { fort: 'ft', mount: 'mt', mountain: 'mt', st: 'saint', ste: 'sainte' };
 
   /** Every way a name may be typed: "Fort Smith" is also found as "ft smith". */
   function searchKeys(name) {
     const key = normalize(name);
-    const other = key.replace(/\b(?:fort|mount|ste?)\b/g, (word) => OTHER_SPELLING[word]);
+    const other = key.replace(/\b(?:fort|mount(?:ain)?|ste?)\b/g, (word) => OTHER_SPELLING[word]);
     return other === key ? [key] : [key, other];
   }
 

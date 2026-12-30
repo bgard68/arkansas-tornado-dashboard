@@ -15,7 +15,7 @@ function getElementById(id) {
 globalThis.document = { ...fakeDocument, getElementById };
 globalThis.location = { search: '' };
 globalThis.matchMedia = () => ({ matches: false });
-for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-data', 'map-legend', 'roads-control', 'scoped-panels']) {
+for (const file of ['dom', 'panel-guard', 'tornado-view', 'state-data', 'loading-messages', 'map-legend', 'roads-control', 'scoped-panels']) {
   await import(`../../assets/js/${file}.js`);
 }
 const UI = globalThis.TornadoUI;

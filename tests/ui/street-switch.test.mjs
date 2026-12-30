@@ -12,7 +12,7 @@ import { sampleData } from './helpers/load-core.mjs';
 import { CAUTION, Core, UI, isRoad, roadsFileWithNumbers } from './helpers/roads-sample.mjs';
 
 // The real names on the map, and the rest of what app.js needs.
-for (const file of ['map-labels', 'state-data', 'scoped-panels', 'map-street', 'street-control']) {
+for (const file of ['map-labels', 'state-data', 'loading-messages', 'scoped-panels', 'map-street', 'street-control']) {
   await import(`../../assets/js/${file}.js`);
 }
 const realParts = { createMap: UI.createMap };

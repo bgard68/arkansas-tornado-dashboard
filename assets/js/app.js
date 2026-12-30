@@ -15,16 +15,6 @@
     select: byId('state'), confirm: byId('state-go'), go: (code) => goToState(code), choices: Core.STATE_CHOICES,
   }));
 
-  function showDataError({ file, total, problems }) {
-    showLoading(false);
-    startColors(() => {}); // nothing is drawn on a canvas here, so nothing needs redrawing
-    byId('dashboard').hidden = true;
-    byId('data-error').hidden = false;
-    byId('data-error-file').textContent = file;
-    byId('data-error-list').replaceChildren(...problems.map((text) => UI.el('li', {}, text)));
-    console.error(`The data file has ${total} problem(s)`, problems);
-  }
-
   const isOneColumn = matchMedia('(max-width: 1023.98px)');
 
   // The one voice for screen readers. The roads speak in a place of their own: the page and the
@@ -234,23 +224,21 @@
     withRoads((control) => control.turnOn()); // last, so roads are only loaded for what the page has come to show
   }
 
-  function showLoading(on) {
-    byId('state-loading').hidden = !on;
-    byId('dashboard').hidden = on;
-  }
-
   Core.showState(Core.stateFromQuery(location.search));
   UI.showStateWords(Core.shownState(), Core.HOME_STATE);
   const withStatePicker = startStatePicker();
-  showLoading(true); // Arkansas's data is already here, so its page never gets to draw this
+  const loading = UI.createLoadingMessages();
+  loading.start(); // Arkansas's data is already here, so its page never gets to draw this
   UI.loadStateData(Core.shownState(), {
     onReady(data, files) {
-      showLoading(false);
+      loading.finish();
       start(data, files, withStatePicker);
     },
-    onFault: showDataError,
-    onProgress(loaded, total) {
-      byId('state-loading').textContent = loaded === total ? 'Drawing the map of all states' : `Loading all states: ${loaded} of ${total} files`;
+    onFault(fault) {
+      loading.fail(fault);
+      startColors(() => {}); // nothing is drawn on a canvas here, so nothing needs redrawing
+      console.error(`The data file has ${fault.total} problem(s)`, fault.problems);
     },
+    onProgress: loading.progress,
   });
 })();
