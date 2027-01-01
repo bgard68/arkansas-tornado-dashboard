@@ -1,6 +1,6 @@
 # Review record
 
-This records who reviewed the dashboard and its data from December 23 to 30, 2026, their main findings, what was fixed, what was not, and why.
+This records who reviewed the dashboard and its data from December 23 to 31, 2026, their main findings, what was fixed, what was not, and why.
 
 **The reviewers were AI agents.** Each was given a role, such as "senior data scientist", and worked separately from the agents that built its part. None is a person, a meteorologist or a member of the National Weather Service (NWS), and no outside expert has checked this project. The repository owner made the decisions marked "owner".
 
@@ -18,6 +18,7 @@ The rules for the data are in [DATA.md](DATA.md) and [OTHER-STATES.md](OTHER-STA
 - [Route numbers and the street map: the second review of December 28](#route-numbers-and-the-street-map-the-second-review-of-december-28)
 - [The atlas look: the review of December 29](#the-atlas-look-the-review-of-december-29)
 - [Slow files and false failures: the review of December 30](#slow-files-and-false-failures-the-review-of-december-30)
+- [The minimatch warning: the review of December 31](#the-minimatch-warning-the-review-of-december-31)
 
 ## Who reviewed what
 
@@ -515,7 +516,7 @@ Six existing test files load the new script as well. No check in them changed.
 - The error screen does not say that a reload may help.
 - On the page for all states, a screen reader may repeat the note on a slow file each time another file arrives.
 - For up to ten minutes after publishing, a browser can hold old and new files together, and the page may not start. A reload should help.
-- `npm audit` gives one warning of moderate severity, for `minimatch` 11.0.22 ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)): a pattern made for the purpose can make it slow. Only ESLint uses it here, with the project's own patterns, and it is not part of the site. GitHub listed no alert for it on December 30. The owner chose to record it and not to update it now. Versions after 11.0.24 are not affected.
+- `npm audit` gives one warning of moderate severity, for `minimatch` 11.0.22 ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)): a pattern made for the purpose can make it slow. Only ESLint uses it here, with the project's own patterns, and it is not part of the site. GitHub listed no alert for it on December 30. The owner chose to record it and not to update it now. Versions after 11.0.24 are not affected. **Fixed on December 31:** see [The minimatch warning](#the-minimatch-warning-the-review-of-december-31).
 
 No open item is known to be critical or of high severity.
 
@@ -526,3 +527,19 @@ CodeQL reported one alert, in a new test that removed tags from a text with a pa
 ### Not checked
 
 A real phone, Firefox and Safari, and a screen reader.
+
+## The minimatch warning: the review of December 31
+
+**Who checked:** a DevSecOps engineer, an AI agent like the others, read the hosting, the workflows and GitHub's open alerts. The lead reviewer made the update and ran the checks.
+
+**How it was attacked:** it was not. The site is static files on GitHub Pages, with no server code to overload, and the package is not part of the site.
+
+**What was found:** one open alert of moderate severity, for `minimatch` 11.0.22 ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)). It is the warning recorded on December 30, for which GitHub listed no alert then.
+
+**The bug:** a pattern made for the purpose can make `minimatch` slow. Only ESLint uses it here, with the project's own patterns.
+
+**How it was fixed:** the owner decided on December 31 to update every package with a known vulnerability. `package-lock.json` now has `minimatch` 11.0.33 and the version of `@isaacs/nonrecursive-glob-match` it needs, 1.1.15. Nothing else changed.
+
+**How it was checked:** `npm audit` reports no vulnerabilities. All 1,375 tests, the linter and the hygiene check pass.
+
+**How to prevent it:** run `npm audit` as well as reading GitHub's alerts, because the alert came after the `npm audit` warning.
